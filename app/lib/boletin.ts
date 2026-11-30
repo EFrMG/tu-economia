@@ -40,7 +40,7 @@ export interface BoletinNotice {
   /** The norm's number and official reference, as the listing shows them. */
   norm: string;
   hasAnnexes: boolean;
-  /** `title_only` when the summary was not generated or did not pass the checks; the card then shows the official reference alone. */
+  /** `title_only` when the summary was not generated or did not pass the checks; the panel then lists the official reference under the cards, and Resumen leaves it out. */
   status: BoletinNoticeStatus;
   title: string | null;
   summary: string | null;

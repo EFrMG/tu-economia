@@ -32,7 +32,7 @@ A notice ends as:
 | Status | Meaning | Shown |
 | --- | --- | --- |
 | `summarized` | Summary generated and passed the checks. | Title, summary, up to three points. |
-| `title_only` | The model failed three runs (quota, network), its answer was not valid JSON, or the summary failed a check. | The official reference and the link. |
+| `title_only` | The page or the model failed three runs (quota, network), its answer was not valid JSON, or the summary failed a check. | On the panel only: one line under the cards, "Otras normas de esta edición", with the official reference and the link. |
 | `excluded` | Personal data, an edict or an act about a person. | Never. |
 
 `outcome` records why (`ok`, `invented-figures`, `personal-data`, `invalid-output`, `model-failed`, `fetch-failed`, `individual-act`, `edict`, ...), and `neurons` what the call costs, from the response's `usage.neurons`.
@@ -45,7 +45,7 @@ The page opens on the latest edition with at least one notice past `pending`, so
 
 An edition bar under the intro steps through the kept editions; the edition is in the URL, `?panel=boletin&edicion=YYYY-MM-DD`; an unknown or deleted date opens the latest.
 
-Each edition lists household-affecting summaries first, then the listing order, and says how many notices are still in preparation. Resumen always shows the latest edition.
+Each edition lists household-affecting summaries first, then the listing order, and says how many notices are still in preparation. Notices without a summary get no card: they follow as a compact list, since a card with only the reference says nothing and the three retries come five minutes apart, so a site outage of a few hours (as on 2026-11-27, 20 of 27 notices) exhausts them. Retrying later is not worth its runs on the free plan; the reference and the official link keep the edition complete. Resumen always shows the latest edition.
 
 ## Selection
 
@@ -73,7 +73,7 @@ The prompt asks for formal, calm Spanish, only figures that appear in the text, 
 - any figure in it is not in the source or the norm's reference. "USD 4.800 millones" counts as present when 4.800.000.000 is. This catches invented numbers, not real numbers put in the wrong place, which is why model quality still matters;
 - it contains a DNI or a person's CUIT.
 
-`afecta_hogares` only decides the order of the Resumen card (`getResumenBoletin`); the panel shows every notice. The card shows up to three summaries: those affecting households first, from any kept edition and newest first, then the latest edition's other summaries in listing order. Cards carry no date, so an earlier edition's household notice can sit beside today's. The card is empty, with a link to the panel, only when no kept edition has a household summary and the latest has no summary at all. The panel's intro says the summaries are automatic and the official text prevails, and Resumen's sources footer names them as automatic; each card links to the notice and only notes what sets it apart ("Sin resumen automático", "Resumen de los primeros artículos").
+`afecta_hogares` only decides the order of the Resumen card (`getResumenBoletin`); the panel shows every notice. The card shows up to three summaries: those affecting households first, from any kept edition and newest first, then the latest edition's other summaries in listing order. Cards carry no date, so an earlier edition's household notice can sit beside today's. The card is empty, with a link to the panel, only when no kept edition has a household summary and the latest has no summary at all. The panel's intro says the summaries are automatic and the official text prevails, and Resumen's sources footer names them as automatic; each card links to the notice and only notes what sets it apart ("Resumen de los primeros artículos").
 
 ### Model choice
 

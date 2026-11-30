@@ -136,13 +136,9 @@ const EditionBar = ({ digest, loading = false }: EditionBarProps) => {
   );
 };
 
-/** The panel's intro says the summaries are automatic and the official text prevails, and Resumen's sources footer names them as automatic; a card only notes what sets it apart. */
+/** The panel's intro says the summaries are automatic and the official text prevails, and Resumen's sources footer names them as automatic; a card only notes what sets it apart. Notices without a summary never get a card: the panel lists them under `UnsummarizedList`. */
 const cardNote = (notice: BoletinNotice) =>
-  notice.status !== "summarized"
-    ? "Sin resumen automático"
-    : notice.partial
-      ? "Resumen de los primeros artículos"
-      : null;
+  notice.partial ? "Resumen de los primeros artículos" : null;
 
 const NoticeCard = ({
   notice,
@@ -250,38 +246,103 @@ const NO_EDITIONS_MESSAGE =
 const EMPTY_EDITION_MESSAGE =
   "Esta edición no incluye normas de los organismos seguidos.";
 
-/** The `/noticias?panel=boletin` listing: every notice of one kept edition, the latest by default. */
-const BoletinDigestPanel = ({ digest }: { digest: BoletinDigest | null }) => (
-  <section aria-labelledby="boletin-heading">
-    <BoletinHeading />
-    <BoletinIntro />
-    {digest?.editionDate ? <EditionBar digest={digest} /> : null}
-    {digest === null ? (
-      <Unavailable className={panelGridClassName} />
-    ) : digest.editionDate === null ? (
-      <Unavailable className={panelGridClassName}>
-        {NO_EDITIONS_MESSAGE}
-      </Unavailable>
-    ) : digest.notices.length === 0 ? (
-      <Unavailable className={panelGridClassName}>
-        {EMPTY_EDITION_MESSAGE}
-      </Unavailable>
-    ) : (
-      <div className={panelGridClassName}>
-        {digest.notices.map((notice) => (
-          <NoticeCard key={notice.id} notice={notice} />
-        ))}
-      </div>
-    )}
-    {digest && digest.pending > 0 ? (
-      <p className="mt-4 font-mono text-data-label text-text-400" role="status">
-        {digest.pending === 1
-          ? "Una norma más de esta edición está en preparación."
-          : `${digest.pending} normas más de esta edición están en preparación.`}
-      </p>
-    ) : null}
+const NO_SUMMARIES_MESSAGE =
+  "No fue posible preparar resúmenes de esta edición. Las normas seleccionadas figuran debajo, con el enlace a su texto oficial.";
+
+/** Notices whose summary could not be prepared (the Boletín's site failed, or the answer did not pass the checks): one line each with the official reference, so the edition stays complete without cards that say nothing. */
+const UnsummarizedList = ({ notices }: { notices: BoletinNotice[] }) => (
+  <section aria-labelledby="boletin-unsummarized-heading" className="mt-8">
+    <h3
+      id="boletin-unsummarized-heading"
+      className="mb-1 font-mono text-label-caps text-text-200 uppercase"
+    >
+      Otras normas de esta edición
+    </h3>
+    <p className="mb-3 text-body-sm text-text-400">
+      Sin resumen disponible. Consulte el texto oficial.
+    </p>
+    <ul className="border-t border-base-700">
+      {notices.map((notice) => (
+        <li
+          key={notice.id}
+          className="flex flex-col gap-x-4 gap-y-1 border-b border-base-700 py-3 sm:flex-row sm:items-baseline sm:justify-between"
+        >
+          <p className="min-w-0 text-body-sm text-text-200">
+            <span className="mr-2 font-mono text-data-label text-text-400">
+              {notice.rubro}
+            </span>
+            {noticeHeadline(notice)}
+          </p>
+          <p className="flex shrink-0 gap-x-4 font-mono text-data-label text-text-400">
+            {notice.hasAnnexes ? <span>Incluye anexos</span> : null}
+            <a
+              href={notice.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Texto oficial: ${notice.heading}, ${notice.norm}. Abre en una nueva pestaña.`}
+              className={linkClassName}
+            >
+              Texto oficial
+              <ExternalLinkIcon />
+            </a>
+          </p>
+        </li>
+      ))}
+    </ul>
   </section>
 );
+
+const PendingNote = ({ pending }: { pending: number }) => (
+  <p className="mt-4 font-mono text-data-label text-text-400" role="status">
+    {pending === 1
+      ? "Una norma más de esta edición está en preparación."
+      : `${pending} normas más de esta edición están en preparación.`}
+  </p>
+);
+
+/** The `/noticias?panel=boletin` listing: one kept edition, the latest by default; summaries as cards, then the notices without one as a compact list. */
+const BoletinDigestPanel = ({ digest }: { digest: BoletinDigest | null }) => {
+  const summarized =
+    digest?.notices.filter((notice) => notice.status === "summarized") ?? [];
+
+  const unsummarized =
+    digest?.notices.filter((notice) => notice.status !== "summarized") ?? [];
+
+  return (
+    <section aria-labelledby="boletin-heading">
+      <BoletinHeading />
+      <BoletinIntro />
+      {digest?.editionDate ? <EditionBar digest={digest} /> : null}
+      {digest === null ? (
+        <Unavailable className={panelGridClassName} />
+      ) : digest.editionDate === null ? (
+        <Unavailable className={panelGridClassName}>
+          {NO_EDITIONS_MESSAGE}
+        </Unavailable>
+      ) : digest.notices.length === 0 ? (
+        <Unavailable className={panelGridClassName}>
+          {EMPTY_EDITION_MESSAGE}
+        </Unavailable>
+      ) : summarized.length === 0 ? (
+        <Unavailable className={panelGridClassName}>
+          {NO_SUMMARIES_MESSAGE}
+        </Unavailable>
+      ) : (
+        <div className={panelGridClassName}>
+          {summarized.map((notice) => (
+            <NoticeCard key={notice.id} notice={notice} />
+          ))}
+        </div>
+      )}
+      {digest && digest.pending > 0 ? (
+        <PendingNote pending={digest.pending} />
+      ) : null}
+      {unsummarized.length > 0 ? (
+        <UnsummarizedList notices={unsummarized} />
+      ) : null}
+    </section>
+  );
+};
 
 /** The Resumen card: up to three summaries, those affecting households first even from an earlier edition, then the latest edition's others. */
 const BoletinResumenCard = ({
