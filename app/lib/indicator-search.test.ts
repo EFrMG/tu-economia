@@ -22,6 +22,7 @@ describe("indicator search", () => {
       "Inflación mensual",
       "Inflación interanual",
       "Inflación esperada a 12 meses",
+      "Inflación esperada y observada",
       "Inflación por rubro y región",
       "Poder adquisitivo",
       "Depósitos frente a la inflación",

@@ -215,17 +215,19 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
             <p>
               Las series se presentan en la sección de su tema: Precios e
               ingresos muestra la inflación mensual, interanual y esperada a 12
-              meses; Tasas y ahorro, las tasas de interés (depósitos a 30 días,
-              BADLAR, TAMAR y préstamos personales) y las unidades de
-              actualización (UVA, UVI, CER e ICL); Dólar, el sector externo
-              (reservas internacionales, dólar minorista, dólar mayorista de
-              referencia y riesgo país); y Actividad, el estimador mensual de
-              actividad económica (EMAE) y el dinero (base monetaria y variación
-              interanual del M2 privado). El Resumen reúne algunas cifras clave
-              con un enlace a cada sección. Cada tarjeta indica su unidad y
-              presenta el valor tal como lo informa la serie, sin conversiones
-              de escala o frecuencia. Las tasas se expresan como nominales
-              anuales.
+              meses, y compara cada expectativa del Relevamiento de Expectativas
+              de Mercado (REM) con la inflación interanual que el INDEC midió
+              después para el mismo mes; Tasas y ahorro, las tasas de interés
+              (depósitos a 30 días, BADLAR, TAMAR y préstamos personales) y las
+              unidades de actualización (UVA, UVI, CER e ICL); Dólar, el sector
+              externo (reservas internacionales, dólar minorista, dólar
+              mayorista de referencia y riesgo país); y Actividad, el estimador
+              mensual de actividad económica (EMAE) y el dinero (base monetaria
+              y variación interanual del M2 privado). El Resumen reúne algunas
+              cifras clave con un enlace a cada sección. Cada tarjeta indica su
+              unidad y presenta el valor tal como lo informa la serie, sin
+              conversiones de escala o frecuencia. Las tasas se expresan como
+              nominales anuales.
             </p>
             <p>
               Todas las series, salvo el riesgo país, se consultan directamente
@@ -252,6 +254,21 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
               reservas y las tasas suelen informarse con algunos días hábiles de
               atraso. La fecha de cada tarjeta corresponde al período informado
               por la serie, no a la hora de publicación.
+            </p>
+            <p>
+              El panel de inflación esperada y observada utiliza el Relevamiento
+              de Expectativas de Mercado (REM) del BCRA. Cada mes, el BCRA
+              consulta a analistas por la inflación interanual de los próximos
+              12 meses; el panel muestra la mediana de esas respuestas y la
+              compara con la inflación interanual que el INDEC midió para el mes
+              al que se refería el pronóstico: el relevamiento de octubre de
+              2026, por ejemplo, se compara con la inflación de octubre de 2027.
+              Por eso la línea esperada continúa 12 meses más allá de la última
+              inflación publicada; esos pronósticos todavía no pueden
+              contrastarse. La serie comienza con el relevamiento de junio de
+              2016, desde el que el BCRA publica el REM con su forma actual. La
+              diferencia se expresa en puntos porcentuales: un valor positivo
+              indica una inflación mayor que la esperada.
             </p>
             <p>
               Los valores se actualizan una vez por día, por la mañana, de modo

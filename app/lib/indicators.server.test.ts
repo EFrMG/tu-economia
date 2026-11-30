@@ -255,29 +255,72 @@ describe("economic indicators", () => {
     ]);
   });
 
-  it("reads the full monthly inflation history in one request", async () => {
-    const fetch = vi.fn(async (_input: string | URL | Request) =>
-      response(
-        seriesPage(27, 2, [
-          { fecha: "2026-09-30", valor: 1.9 },
-          { fecha: "2026-08-31", valor: 1.7 },
-        ]),
-      ),
-    );
+  it("saves monthly, year-on-year and expected inflation in one copy, one request each", async () => {
+    const pages: Record<string, ReturnType<typeof seriesPage>> = {
+      "27": seriesPage(27, 2, [
+        { fecha: "2026-09-30", valor: 1.9 },
+        { fecha: "2026-08-31", valor: 1.7 },
+      ]),
+      "28": seriesPage(28, 2, [
+        { fecha: "2026-09-30", valor: 33.4 },
+        { fecha: "2025-09-30", valor: 31.8 },
+      ]),
+      "29": seriesPage(29, 2, [
+        { fecha: "2025-09-30", valor: 25 },
+        { fecha: "2024-09-30", valor: 30 },
+      ]),
+    };
+
+    const fetch = vi.fn(async (input: string | URL | Request) => {
+      const variable = new URL(String(input)).pathname.split("/").at(-1)!;
+
+      return response(pages[variable]);
+    });
 
     vi.stubGlobal("fetch", fetch);
 
-    const { getMonthlyInflationHistory } = await import("./indicators.server");
+    const { getInflationExpectations, getMonthlyInflationHistory } =
+      await import("./indicators.server");
 
     expect(await getMonthlyInflationHistory({})).toEqual([
       { date: "2026-08-31", value: 1.7 },
       { date: "2026-09-30", value: 1.9 },
     ]);
 
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(String(fetch.mock.calls[0]?.[0])).toBe(
+    const { points } = await getInflationExpectations({});
+
+    expect(points[0]).toEqual({
+      month: "2025-09",
+      expected: 30,
+      actual: 31.8,
+    });
+
+    expect(points.at(-1)).toEqual({
+      month: "2026-09",
+      expected: 25,
+      actual: 33.4,
+    });
+
+    expect(fetch.mock.calls.map(([input]) => String(input)).sort()).toEqual([
       `${bcraBase}/27?limit=3000&offset=0`,
+      `${bcraBase}/28?limit=3000&offset=0&desde=2017-06-01`,
+      `${bcraBase}/29?limit=3000&offset=0&desde=2016-06-01`,
+    ]);
+  });
+
+  it("fails the inflation copy when any of its three series fails, rather than mixing days", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) =>
+        String(input).includes("/29?")
+          ? response({}, 500)
+          : response(seriesPage(27, 1, [{ fecha: "2026-09-30", valor: 1.9 }])),
+      ),
     );
+
+    const { getMonthlyInflationHistory } = await import("./indicators.server");
+
+    await expect(getMonthlyInflationHistory({})).rejects.toThrow("500");
   });
 
   it("fails rather than truncates a history beyond the page budget, and rejects another variable", async () => {

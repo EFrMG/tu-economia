@@ -7,6 +7,7 @@ import {
   type IndecTable,
 } from "~/components/features/IndecTables";
 import { IndicatorGroups } from "~/components/features/IndicatorCards";
+import { InflationExpectationsSection } from "~/components/features/InflationExpectationsSection";
 import { PovertySection } from "~/components/features/PovertySection";
 import {
   PurchasingPowerLoading,
@@ -20,8 +21,10 @@ import { getIndecData, getPovertyData } from "~/lib/indec.server";
 import { INDICATOR_DEFINITIONS, type IndicatorResult } from "~/lib/indicators";
 import {
   getIndicators,
+  getInflationExpectations,
   getMonthlyInflationHistory,
 } from "~/lib/indicators.server";
+import { EXPECTATIONS_YEARS_PARAM } from "~/lib/inflation-expectations";
 import { pageMeta } from "~/lib/meta";
 import { POVERTY_UNIT_PARAM, POVERTY_YEARS_PARAM } from "~/lib/poverty";
 import { useFailedDataRetry } from "~/lib/use-failed-data-retry";
@@ -38,7 +41,7 @@ export function meta() {
   return pageMeta({
     title: "Precios e ingresos",
     description:
-      "Inflación mensual, interanual y esperada, canasta básica, pobreza e indigencia, salarios, inflación por rubro y región, y el poder adquisitivo de un monto.",
+      "Inflación mensual, interanual y esperada frente a la observada, canasta básica, pobreza e indigencia, salarios, inflación por rubro y región, y el poder adquisitivo de un monto.",
     path: "/precios",
   });
 }
@@ -55,6 +58,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       indec: Promise.resolve(UNAVAILABLE_INDEC_DATA),
       poverty: Promise.resolve(null),
       inflationHistory: Promise.resolve(null),
+      expectations: Promise.resolve(null),
     };
   }
 
@@ -67,10 +71,13 @@ export function loader({ request, context }: Route.LoaderArgs) {
     inflationHistory: withUpstreamTimeout(10_000, () =>
       getMonthlyInflationHistory(env),
     ).catch(() => null),
+    expectations: withUpstreamTimeout(10_000, () =>
+      getInflationExpectations(env),
+    ).catch(() => null),
   };
 }
 
-/** The calculator's inputs and the poverty chart's options live in the URL but only recompute on the client. */
+/** The calculator's inputs and the poverty and expectations charts' options live in the URL but only recompute on the client. */
 export function shouldRevalidate({
   currentUrl,
   nextUrl,
@@ -92,6 +99,7 @@ export function shouldRevalidate({
     "ppFrom",
     POVERTY_UNIT_PARAM,
     POVERTY_YEARS_PARAM,
+    EXPECTATIONS_YEARS_PARAM,
   ]) {
     current.delete(key);
     next.delete(key);
@@ -129,8 +137,9 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
         loaderData.indec,
         loaderData.poverty,
         loaderData.inflationHistory,
+        loaderData.expectations,
       ]).then(
-        ([indicators, indec, poverty, inflation]) =>
+        ([indicators, indec, poverty, inflation, expectations]) =>
           indicators.some(
             (result) =>
               result.point === null &&
@@ -141,7 +150,8 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
           ) ||
           Object.values(indec).some((part) => part === null) ||
           poverty === null ||
-          inflation === null,
+          inflation === null ||
+          expectations === null,
         () => true,
       ),
     [
@@ -149,6 +159,7 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
       loaderData.indec,
       loaderData.poverty,
       loaderData.inflationHistory,
+      loaderData.expectations,
     ],
   );
 
@@ -170,6 +181,17 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
               groups={INDICATOR_GROUPS_SHOWN}
               results={results}
             />
+          )}
+        </Await>
+      </Suspense>
+
+      <Suspense fallback={<InflationExpectationsSection />}>
+        <Await
+          resolve={loaderData.expectations}
+          errorElement={<InflationExpectationsSection data={null} />}
+        >
+          {(expectations) => (
+            <InflationExpectationsSection data={expectations} />
           )}
         </Await>
       </Suspense>
@@ -224,6 +246,7 @@ export function HydrateFallback() {
     <div className="stack-10">
       <PreciosHeader />
       <IndicatorGroups groups={INDICATOR_GROUPS_SHOWN} />
+      <InflationExpectationsSection />
       <IndecTables tables={BASKETS_TABLE} />
       <PovertySection />
       <IndecTables tables={LATER_TABLES} />

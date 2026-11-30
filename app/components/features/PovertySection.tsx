@@ -4,9 +4,11 @@ import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
 import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
 import {
   HistoryChart,
+  HistoryLegend,
   type HistoryPoint,
   type HistorySeries,
 } from "~/components/ui/HistoryChart";
+import { Segmented } from "~/components/ui/Segmented";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { UnavailableNotice } from "~/components/ui/UnavailableNotice";
 import { indecServiceUrl } from "~/lib/indec";
@@ -75,41 +77,6 @@ const chartPoints = (points: PovertyPoint[], unit: PovertyUnit) =>
     values: { ...point[unit] },
     remarks: remarksOf(point),
   }));
-
-interface SegmentedProps<Value> {
-  label: string;
-  options: readonly { value: Value; label: string }[];
-  selected: Value;
-  disabled: boolean;
-  onSelect: (value: Value) => void;
-}
-
-const Segmented = <Value,>({
-  label,
-  options,
-  selected,
-  disabled,
-  onSelect,
-}: SegmentedProps<Value>) => (
-  <div
-    className="flex w-fit border border-base-700"
-    role="group"
-    aria-label={label}
-  >
-    {options.map((option) => (
-      <button
-        key={option.label}
-        type="button"
-        disabled={disabled}
-        onClick={() => onSelect(option.value)}
-        aria-pressed={selected === option.value}
-        className={`btn-click-soft px-3 py-2 font-mono text-data-label transition-colors disabled:cursor-not-allowed ${selected === option.value ? "bg-primary-500 text-base-950" : "text-text-200 focus-visible:outline-none disabled:opacity-50 hocus:bg-surface-900/80 hocus:text-text-100"}`}
-      >
-        {option.label}
-      </button>
-    ))}
-  </div>
-);
 
 interface RateTileProps {
   label: string;
@@ -189,6 +156,18 @@ const PovertySection = ({ data }: PovertySectionProps) => {
     setSearchParams(next, { preventScrollReset: true });
   };
 
+  const rangeToggle = (
+    <Segmented
+      label="Período del gráfico"
+      options={RANGES.map(({ years: value, label }) => ({ value, label }))}
+      selected={years}
+      disabled={!data}
+      onSelect={(value) =>
+        update(POVERTY_YEARS_PARAM, value === null ? null : String(value))
+      }
+    />
+  );
+
   // Search opens at the heading; the bordered section around it carries the highlight.
   const borderClassName = useAnchorHighlight("pobreza");
 
@@ -232,7 +211,8 @@ const PovertySection = ({ data }: PovertySectionProps) => {
       </div>
 
       <div className="stack-4">
-        <div className="flex flex-wrap justify-between gap-2">
+        {/* The unit changes the tiles as well as the chart, so it sits above both the legend and the plot, apart from the chart's own period. */}
+        <div className="flex justify-end">
           <Segmented
             label="Unidad"
             options={POVERTY_UNITS.map(({ id, label }) => ({
@@ -245,50 +225,40 @@ const PovertySection = ({ data }: PovertySectionProps) => {
               update(POVERTY_UNIT_PARAM, value === "personas" ? null : value)
             }
           />
-
-          <Segmented
-            label="Período del gráfico"
-            options={RANGES.map(({ years: value, label }) => ({
-              value,
-              label,
-            }))}
-            selected={years}
-            disabled={!data}
-            onSelect={(value) =>
-              update(POVERTY_YEARS_PARAM, value === null ? null : String(value))
-            }
-          />
         </div>
 
-        {loading ? (
-          <>
-            <Skeleton className="mb-3 h-4 w-40" />
-            <ChartSkeleton lines={2} />
-          </>
-        ) : visible.length > 0 ? (
-          <HistoryChart
-            points={chartPoints(visible, unit)}
-            series={SERIES}
-            formatValue={formatPovertyRate}
-            formatAxis={(value) => `${value}%`}
-            formatX={formatSemester}
-            formatTick={formatSemesterShort}
-            caption={`Pobreza e indigencia de ${unit} por semestre`}
-            xHeader="Semestre"
-            fromZero
-          />
-        ) : (
-          <>
-            {/* Keeps the legend's line, so the notice takes the plot's place and nothing below moves. */}
-            <div className="mb-3 min-h-lh font-mono text-data-label" />
-            <div className="flex h-64 w-full items-center justify-center px-4">
-              <UnavailableNotice>
-                No fue posible consultar la serie de pobreza del INDEC en este
-                momento.
-              </UnavailableNotice>
-            </div>
-          </>
-        )}
+        <div>
+          {loading ? (
+            <>
+              <HistoryLegend series={SERIES} controls={rangeToggle} />
+              <ChartSkeleton lines={2} />
+            </>
+          ) : visible.length > 0 ? (
+            <HistoryChart
+              points={chartPoints(visible, unit)}
+              series={SERIES}
+              formatValue={formatPovertyRate}
+              formatAxis={(value) => `${value}%`}
+              formatX={formatSemester}
+              formatTick={formatSemesterShort}
+              caption={`Pobreza e indigencia de ${unit} por semestre`}
+              xHeader="Semestre"
+              fromZero
+              controls={rangeToggle}
+            />
+          ) : (
+            <>
+              {/* The legend's line stays, so the notice takes the plot's place and nothing below moves. */}
+              <HistoryLegend series={SERIES} controls={rangeToggle} muted />
+              <div className="flex h-64 w-full items-center justify-center px-4">
+                <UnavailableNotice>
+                  No fue posible consultar la serie de pobreza del INDEC en este
+                  momento.
+                </UnavailableNotice>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* A fixed line in every state: the observations themselves live in the tooltip and the screen-reader table. */}

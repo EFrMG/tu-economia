@@ -73,6 +73,16 @@ const SECTIONS: readonly {
     ],
   },
   {
+    id: "expectativas-inflacion",
+    pathname: "/precios",
+    title: "Inflación esperada y observada",
+    aliases: [
+      "relevamiento de expectativas de mercado",
+      "pronosticos de inflacion",
+      "inflacion esperada vs observada",
+    ],
+  },
+  {
     id: "pobreza",
     pathname: "/precios",
     title: "Pobreza e indigencia",

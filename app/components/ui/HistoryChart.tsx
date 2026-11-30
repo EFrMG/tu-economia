@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   CartesianGrid,
   Line,
@@ -40,8 +41,48 @@ interface HistoryChartProps {
   xHeader: string;
   /** Starts the value axis at zero, for rates whose size matters as much as their movement. */
   fromZero?: boolean;
+  /** Options that change what the plot shows, such as its period, placed on the legend's line. */
+  controls?: ReactNode;
   className?: string;
 }
+
+interface HistoryLegendProps {
+  series: readonly HistorySeries[];
+  controls?: ReactNode;
+  /** Mutes every label when the plot has no data, so the line keeps its place without promising a chart. */
+  muted?: boolean;
+  /** Series with no values in the plot; their labels are muted, so the line still states what the plot contains. */
+  emptyKeys?: readonly string[];
+}
+
+/**
+ * The series labels, with the chart's options at the end of the same line.
+ * A section renders it on its own while the chart loads or is unavailable, so the plot below never moves.
+ */
+const HistoryLegend = ({
+  series,
+  controls,
+  muted = false,
+  emptyKeys = [],
+}: HistoryLegendProps) => (
+  <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div
+      className="flex flex-wrap gap-x-4 gap-y-2"
+      role="group"
+      aria-label="Series del gráfico"
+    >
+      {series.map((entry) => (
+        <span
+          key={entry.key}
+          className={`font-mono text-data-label ${muted || emptyKeys.includes(entry.key) ? "text-text-400" : entry.textClassName}`}
+        >
+          {entry.label}
+        </span>
+      ))}
+    </div>
+    {controls ? <div className="ml-auto">{controls}</div> : null}
+  </div>
+);
 
 type ChartRow = Record<string, string | number | null | readonly string[]> & {
   x: string;
@@ -114,6 +155,7 @@ const HistoryChart = ({
   xHeader,
   formatAxis = formatValue,
   fromZero = false,
+  controls,
   className = "h-64",
 }: HistoryChartProps) => {
   const rows: ChartRow[] = points.map((point) => ({
@@ -122,22 +164,24 @@ const HistoryChart = ({
     remarks: point.remarks ?? [],
   }));
 
+  const counts = new Map(
+    series.map((entry) => [
+      entry.key,
+      points.filter((point) => point.values[entry.key] != null).length,
+    ]),
+  );
+
+  const emptyKeys = series.flatMap((entry) =>
+    counts.get(entry.key) === 0 ? [entry.key] : [],
+  );
+
   return (
     <div>
-      <div
-        className="mb-3 flex flex-wrap gap-x-4 gap-y-2"
-        role="group"
-        aria-label="Series del gráfico"
-      >
-        {series.map((entry) => (
-          <span
-            key={entry.key}
-            className={`font-mono text-data-label ${entry.textClassName}`}
-          >
-            {entry.label}
-          </span>
-        ))}
-      </div>
+      <HistoryLegend
+        series={series}
+        controls={controls}
+        emptyKeys={emptyKeys}
+      />
 
       <div className={`w-full ${className}`} aria-hidden="true">
         <ResponsiveContainer
@@ -193,10 +237,11 @@ const HistoryChart = ({
                 name={entry.label}
                 stroke={entry.stroke}
                 strokeWidth={2}
-                dot={({ cx, cy, payload, index }) =>
-                  (payload as ChartRow).remarks.length > 0 &&
-                  cx != null &&
-                  cy != null ? (
+                // A point with remarks is hollow; a series' only point gets a dot, since a line needs two.
+                dot={({ cx, cy, payload, index, value }) =>
+                  cx == null || cy == null || value == null ? (
+                    <g key={index} />
+                  ) : (payload as ChartRow).remarks.length > 0 ? (
                     <circle
                       key={index}
                       cx={cx}
@@ -205,6 +250,14 @@ const HistoryChart = ({
                       fill="var(--color-surface-950)"
                       stroke={entry.stroke}
                       strokeWidth={2}
+                    />
+                  ) : counts.get(entry.key) === 1 ? (
+                    <circle
+                      key={index}
+                      cx={cx}
+                      cy={cy}
+                      r={3}
+                      fill={entry.stroke}
                     />
                   ) : (
                     <g key={index} />
@@ -257,4 +310,4 @@ const HistoryChart = ({
   );
 };
 
-export { HistoryChart };
+export { HistoryChart, HistoryLegend };
