@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   CartesianGrid,
   Line,
@@ -11,7 +12,10 @@ import {
 } from "recharts";
 
 import { Acronym } from "~/components/ui/Acronym";
-import { UnavailableNotice } from "~/components/ui/UnavailableNotice";
+import {
+  UnavailableFigureLine,
+  UnavailableNotice,
+} from "~/components/ui/UnavailableNotice";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
 import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
@@ -28,7 +32,8 @@ import { useAnchorHighlight } from "~/lib/use-anchor-highlight";
 import { formatReleaseDate, nextRelease } from "~/lib/indec-calendar";
 
 interface EconomicActivitySectionProps {
-  activity: EconomicActivity | null;
+  /** `undefined` while loading, `null` when the series could not be read. */
+  activity?: EconomicActivity | null;
 }
 
 const activityValueColor = (value: number | null) =>
@@ -60,65 +65,58 @@ const ActivityTooltip = ({ active, label, payload }: TooltipContentProps) => {
   );
 };
 
-const ActivityLoading = () => {
-  const borderClassName = useAnchorHighlight("activity-title");
+interface ActivityTileProps {
+  label: string;
+  /** `undefined` while loading, `null` when unavailable. */
+  value: number | null | undefined;
+  period: ReactNode;
+  /** The third line, such as the next release; reserved when empty. */
+  note?: ReactNode;
+}
 
-  return (
-    <section
-      className={`stack-6 border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
-      aria-busy="true"
-      aria-labelledby="activity-title"
-    >
-      <div className="stack-2">
-        <p className="font-mono text-label-caps text-text-200 uppercase">
-          <Acronym term="EMAE" /> · INDEC
-        </p>
-        <h2
-          id="activity-title"
-          className="font-heading text-headline-md text-text-100"
+/** The same three lines under the label in every state, so the panel never moves. */
+const ActivityTile = ({ label, value, period, note }: ActivityTileProps) => (
+  <div className="stack-2 border border-base-700 bg-base-900/75 p-4">
+    <p className="font-mono text-label-caps text-text-200 uppercase">{label}</p>
+    {value === undefined ? (
+      <>
+        <Skeleton className="mx-auto h-lh w-28 text-data-display" />
+        <Skeleton className="mx-auto h-lh w-40 text-data-label" />
+        <Skeleton className="mx-auto h-lh w-36 text-data-label" />
+      </>
+    ) : (
+      <>
+        <p
+          className={`text-center font-mono text-data-display ${activityValueColor(value)}`}
         >
-          Actividad económica
-        </h2>
-        <p className="max-w-2xl text-body-sm text-text-300">
-          Evolución mensual de la actividad económica. Las comparaciones
-          interanual y mensual usan series diferentes.
+          {formatActivityChange(value)}
         </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {[
-          "Variación interanual · serie original",
-          "Variación mensual · desestacionalizada",
-        ].map((label) => (
-          <div
-            key={label}
-            className="stack-2 border border-base-700 bg-base-900/75 p-4"
-          >
-            <p className="font-mono text-label-caps text-text-200 uppercase">
-              {label}
-            </p>
-            <Skeleton className="h-9 w-28" />
-            <Skeleton className="h-4 w-24" />
-          </div>
-        ))}
-      </div>
-      <div className="border-t border-base-700 pt-4">
-        <Skeleton className="mb-5 h-4 w-48" />
-        <ChartSkeleton className="h-56" />
-      </div>
-      <div className="flex justify-end gap-x-6 border-t border-base-700 pt-4">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-4 w-36" />
-      </div>
-    </section>
-  );
-};
+        <p className="text-center font-mono text-data-label text-text-400">
+          {value === null ? <UnavailableFigureLine /> : period}
+        </p>
+        <p className="min-h-lh text-center font-mono text-data-label text-text-400">
+          {note}
+        </p>
+      </>
+    )}
+  </div>
+);
+
+/** Stands in for the plot when there is nothing to draw, so the panel keeps its height. */
+const PlotUnavailable = ({ children }: { children: ReactNode }) => (
+  <div className="flex h-56 w-full items-center justify-center px-4">
+    {children}
+  </div>
+);
 
 const EconomicActivitySection = ({
   activity,
 }: EconomicActivitySectionProps) => {
+  const loading = activity === undefined;
   const latest = activity?.latest;
   const observations = activity?.observations ?? [];
   const previous = observations.at(-2);
+  const release = nextRelease("emae");
 
   const difference =
     latest && previous
@@ -132,10 +130,17 @@ const EconomicActivitySection = ({
   // Search opens at the heading; the bordered section around it carries the highlight.
   const borderClassName = useAnchorHighlight("activity-title");
 
+  const period = latest ? `Período: ${formatActivityMonth(latest.date)}` : null;
+
+  const releaseNote = release
+    ? `Próxima publicación: ${formatReleaseDate(release.releaseDate)}`
+    : null;
+
   return (
     <section
       className={`stack-6 border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
       aria-labelledby="activity-title"
+      aria-busy={loading || undefined}
     >
       <div className="stack-2">
         <p className="font-mono text-label-caps text-text-200 uppercase">
@@ -153,133 +158,133 @@ const EconomicActivitySection = ({
         </p>
       </div>
 
-      {latest ? (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="stack-2 border border-base-700 bg-base-900/75 p-4">
-              <p className="font-mono text-label-caps text-text-200 uppercase">
-                Variación interanual · serie original
-              </p>
-              <p
-                className={`text-center font-mono text-data-display ${activityValueColor(latest.yearOverYear)}`}
-              >
-                {formatActivityChange(latest.yearOverYear)}
-              </p>
-              <p className="text-center font-mono text-data-label text-text-400">
-                Período: {formatActivityMonth(latest.date)}
-                {nextRelease("emae")
-                  ? ` (Próxima: ${formatReleaseDate(nextRelease("emae")!.releaseDate)})`
-                  : null}
-              </p>
-            </div>
-            <div className="stack-2 border border-base-700 bg-base-900/75 p-4">
-              <p className="font-mono text-label-caps text-text-200 uppercase">
-                Variación mensual · desestacionalizada
-              </p>
-              <p
-                className={`text-center font-mono text-data-display ${activityValueColor(latest.monthOverMonth)}`}
-              >
-                {formatActivityChange(latest.monthOverMonth)}
-              </p>
-              <p className="text-center font-mono text-data-label text-text-400">
-                Período: {formatActivityMonth(latest.date)}
-              </p>
-            </div>
-          </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ActivityTile
+          label="Variación interanual · serie original"
+          value={loading ? undefined : (latest?.yearOverYear ?? null)}
+          period={period}
+          note={releaseNote}
+        />
+        <ActivityTile
+          label="Variación mensual · desestacionalizada"
+          value={loading ? undefined : (latest?.monthOverMonth ?? null)}
+          period={period}
+        />
+      </div>
 
-          {difference && previous ? (
-            <p className="text-body-sm text-text-300">
-              La variación interanual {difference}. Referencia anterior:{" "}
-              {formatActivityMonth(previous.date)}.
-            </p>
-          ) : null}
-
-          {yearOverYearCount > 1 ? (
-            <div className="border-t border-base-700 pt-4">
-              <p className="mb-5 font-mono text-label-caps text-text-200 uppercase">
-                Variación interanual · últimos {observations.length} meses
-              </p>
-              <div className="h-56 w-full" aria-hidden="true">
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                  initialDimension={{ width: 320, height: 224 }}
-                >
-                  <LineChart
-                    data={observations}
-                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                    accessibilityLayer={false}
-                  >
-                    <CartesianGrid
-                      stroke="var(--color-base-700)"
-                      strokeDasharray="2 4"
-                      vertical={false}
-                    />
-                    <ReferenceLine y={0} stroke="var(--color-base-700)" />
-                    <XAxis
-                      dataKey="date"
-                      tickFormatter={formatActivityShortMonth}
-                      stroke="var(--color-text-400)"
-                      tickLine={false}
-                      axisLine={false}
-                      minTickGap={24}
-                      tick={{ fontFamily: "var(--font-mono)", fontSize: 11 }}
-                    />
-                    <YAxis
-                      tickFormatter={(value: number) => `${value}%`}
-                      stroke="var(--color-text-400)"
-                      tickLine={false}
-                      axisLine={false}
-                      width="auto"
-                      tick={{ fontFamily: "var(--font-mono)", fontSize: 11 }}
-                    />
-                    <Tooltip
-                      content={(props) => <ActivityTooltip {...props} />}
-                      isAnimationActive={false}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="yearOverYear"
-                      name="Variación interanual"
-                      stroke="var(--color-primary-500)"
-                      strokeWidth={2}
-                      dot={false}
-                      activeDot={{ r: 3, fill: "var(--color-primary-500)" }}
-                      isAnimationActive={false}
-                      connectNulls={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-              {/* `sr-only` goes on a wrapper: a table ignores its 1px height and overflow clip, so its rows would still extend the page's scroll area. */}
-              <div className="sr-only">
-                <table>
-                  <caption>Variación interanual del EMAE por mes</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Mes</th>
-                      <th scope="col">Variación interanual</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {observations.map((point) => (
-                      <tr key={point.date}>
-                        <th scope="row">{formatActivityMonth(point.date)}</th>
-                        <td>{formatActivityChange(point.yearOverYear)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : null}
-        </>
+      {/* Two lines in every state (three on a phone), as the sentence wraps; they stay empty when there is no earlier month to compare with. */}
+      {loading ? (
+        <div className="min-h-[3lh] text-body-sm md:min-h-[2lh]">
+          <Skeleton className="h-lh w-full max-w-xl" />
+          <Skeleton className="h-lh w-1/2" />
+        </div>
       ) : (
-        <UnavailableNotice>
-          No fue posible consultar la serie de actividad económica en este
-          momento.
-        </UnavailableNotice>
+        <p className="min-h-[3lh] text-body-sm text-text-300 md:min-h-[2lh]">
+          {difference && previous
+            ? `La variación interanual ${difference}. Referencia anterior: ${formatActivityMonth(previous.date)}.`
+            : null}
+        </p>
       )}
+
+      <div className="border-t border-base-700 pt-4">
+        <p className="mb-5 font-mono text-label-caps text-text-200 uppercase">
+          Variación interanual
+          {yearOverYearCount > 1
+            ? ` · últimos ${observations.length} meses`
+            : ""}
+        </p>
+        {loading ? (
+          <ChartSkeleton className="h-56" />
+        ) : yearOverYearCount > 1 ? (
+          <>
+            <div className="h-56 w-full" aria-hidden="true">
+              <ResponsiveContainer
+                width="100%"
+                height="100%"
+                initialDimension={{ width: 320, height: 224 }}
+              >
+                <LineChart
+                  data={observations}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  accessibilityLayer={false}
+                >
+                  <CartesianGrid
+                    stroke="var(--color-base-700)"
+                    strokeDasharray="2 4"
+                    vertical={false}
+                  />
+                  <ReferenceLine y={0} stroke="var(--color-base-700)" />
+                  <XAxis
+                    dataKey="date"
+                    tickFormatter={formatActivityShortMonth}
+                    stroke="var(--color-text-400)"
+                    tickLine={false}
+                    axisLine={false}
+                    minTickGap={24}
+                    tick={{ fontFamily: "var(--font-mono)", fontSize: 11 }}
+                  />
+                  <YAxis
+                    tickFormatter={(value: number) => `${value}%`}
+                    stroke="var(--color-text-400)"
+                    tickLine={false}
+                    axisLine={false}
+                    width="auto"
+                    tick={{ fontFamily: "var(--font-mono)", fontSize: 11 }}
+                  />
+                  <Tooltip
+                    content={(props) => <ActivityTooltip {...props} />}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="yearOverYear"
+                    name="Variación interanual"
+                    stroke="var(--color-primary-500)"
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 3, fill: "var(--color-primary-500)" }}
+                    isAnimationActive={false}
+                    connectNulls={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            {/* `sr-only` goes on a wrapper: a table ignores its 1px height and overflow clip, so its rows would still extend the page's scroll area. */}
+            <div className="sr-only">
+              <table>
+                <caption>Variación interanual del EMAE por mes</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Mes</th>
+                    <th scope="col">Variación interanual</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {observations.map((point) => (
+                    <tr key={point.date}>
+                      <th scope="row">{formatActivityMonth(point.date)}</th>
+                      <td>{formatActivityChange(point.yearOverYear)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <PlotUnavailable>
+            {latest ? (
+              <p className="max-w-prose text-center text-body-sm text-text-200">
+                No hay meses suficientes para trazar la serie.
+              </p>
+            ) : (
+              <UnavailableNotice>
+                No fue posible consultar la serie de actividad económica en este
+                momento.
+              </UnavailableNotice>
+            )}
+          </PlotUnavailable>
+        )}
+      </div>
 
       <div className="flex flex-wrap justify-end gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
         <a
@@ -304,5 +309,8 @@ const EconomicActivitySection = ({
     </section>
   );
 };
+
+/** The panel while its data streams in. */
+const ActivityLoading = () => <EconomicActivitySection />;
 
 export { ActivityLoading, EconomicActivitySection };

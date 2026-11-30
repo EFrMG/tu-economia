@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { Skeleton } from "~/components/ui/Skeleton";
+import { UnavailableFigureLine } from "~/components/ui/UnavailableNotice";
 import {
   formatChange,
   formatIndecPeriod,
@@ -110,9 +111,9 @@ export const KeyFigures = ({ indicators, indec }: KeyFiguresProps) => {
         {loading
           ? Array.from({ length: FIGURE_COUNT }, (_, index) => (
               <li key={index} className={frameClassName} aria-hidden="true">
-                <Skeleton className="h-3 w-28" />
-                <Skeleton className="h-6 w-24" />
-                <Skeleton className="h-3 w-32" />
+                <Skeleton className="h-lh w-28 text-label-caps" />
+                <Skeleton className="mx-auto h-lh w-24 text-data-display" />
+                <Skeleton className="mx-auto h-lh w-32 text-data-label" />
               </li>
             ))
           : figuresOf(indicators, indec).map((figure) => (
@@ -129,7 +130,7 @@ export const KeyFigures = ({ indicators, indec }: KeyFiguresProps) => {
                     {figure.value ?? "s/d"}
                   </span>
                   <span className="block text-center font-mono text-data-label text-text-400 first-letter:uppercase">
-                    {figure.period ?? "No disponible en este momento"}
+                    {figure.period ?? <UnavailableFigureLine short />}
                   </span>
                 </Link>
               </li>

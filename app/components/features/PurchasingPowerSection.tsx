@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { Acronym } from "~/components/ui/Acronym";
-import { UnavailableNotice } from "~/components/ui/UnavailableNotice";
+import {
+  UnavailableNotice,
+  UnavailableStatus,
+} from "~/components/ui/UnavailableNotice";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { fieldFocusClassName } from "~/components/ui/input-styles";
 import type { IndicatorPoint } from "~/lib/indicators";
@@ -32,6 +35,55 @@ const formatMonth = (month: string) =>
 
 const inputClassName = `border-base-700 bg-base-950 text-text-100 h-12 w-full border px-3 font-mono text-body-sm ${fieldFocusClassName}`;
 
+/** The calculator's fields, disabled, for the states without a usable history: the controls keep their place and the result line explains the state. */
+const DisabledFields = ({ loading }: { loading: boolean }) => (
+  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
+    {["Monto original en ARS", "Mes de origen", "Monto equivalente"].map(
+      (label, index) => (
+        <div
+          key={label}
+          className={index === 2 ? "md:col-span-2 xl:col-span-1" : ""}
+        >
+          <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
+            {label}
+          </span>
+          <div className="relative">
+            {index === 0 ? (
+              <input type="number" disabled className={inputClassName} />
+            ) : index === 1 ? (
+              <select disabled className={`${inputClassName} themed-select`}>
+                <option value="" />
+              </select>
+            ) : (
+              <output className="flex h-12 items-center border border-base-700 bg-base-950 px-3" />
+            )}
+            {loading ? (
+              <Skeleton className="pointer-events-none absolute top-4 left-3 h-4 w-28" />
+            ) : null}
+          </div>
+        </div>
+      ),
+    )}
+  </div>
+);
+
+const SectionHeader = () => (
+  <div className="mb-5">
+    <p className="mb-2 font-mono text-label-caps text-text-200 uppercase">
+      Análisis histórico · <Acronym term="IPC" />
+    </p>
+    <h2
+      id="purchasing-power-title"
+      className="font-heading text-headline-md text-text-100"
+    >
+      Poder adquisitivo
+    </h2>
+    <p className="mt-1 text-body-sm text-text-200">
+      Equivalencia de un monto anterior según la inflación publicada.
+    </p>
+  </div>
+);
+
 export const PurchasingPowerLoading = () => {
   const borderClassName = useAnchorHighlight("poder-adquisitivo");
 
@@ -39,47 +91,15 @@ export const PurchasingPowerLoading = () => {
     <section
       id="poder-adquisitivo"
       className={`border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
+      aria-labelledby="purchasing-power-title"
       aria-busy="true"
     >
-      <div className="mb-5">
-        <p className="mb-2 font-mono text-label-caps text-text-200 uppercase">
-          Análisis histórico · <Acronym term="IPC" />
-        </p>
-        <h2 className="font-heading text-headline-md text-text-100">
-          Poder adquisitivo
-        </h2>
-        <p className="mt-1 text-body-sm text-text-200">
-          Equivalencia de un monto anterior según la inflación publicada.
-        </p>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
-        {["Monto original en ARS", "Mes de origen", "Monto equivalente"].map(
-          (label, index) => (
-            <div
-              key={label}
-              className={index === 2 ? "md:col-span-2 xl:col-span-1" : ""}
-            >
-              <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                {label}
-              </span>
-              <div className="relative">
-                {index === 0 ? (
-                  <input type="number" disabled className={inputClassName} />
-                ) : index === 1 ? (
-                  <select
-                    disabled
-                    className={`${inputClassName} themed-select`}
-                  >
-                    <option value="" />
-                  </select>
-                ) : (
-                  <output className="flex h-12 items-center border border-base-700 bg-base-950 px-3" />
-                )}
-                <Skeleton className="pointer-events-none absolute top-4 left-3 h-4 w-28" />
-              </div>
-            </div>
-          ),
-        )}
+      <SectionHeader />
+      <DisabledFields loading />
+      {/* The result sentence's line. */}
+      <div className="mt-4 min-h-[4lh] text-body-sm md:min-h-[2lh]">
+        <Skeleton className="h-lh w-full max-w-xl" />
+        <Skeleton className="h-lh w-1/2" />
       </div>
     </section>
   );
@@ -144,30 +164,20 @@ export const PurchasingPowerSection = ({
       className={`border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
       aria-labelledby="purchasing-power-title"
     >
-      <div className="mb-5">
-        <p className="mb-2 font-mono text-label-caps text-text-200 uppercase">
-          Análisis histórico · <Acronym term="IPC" />
-        </p>
-        <h2
-          id="purchasing-power-title"
-          className="font-heading text-headline-md text-text-100"
-        >
-          Poder adquisitivo
-        </h2>
-        <p className="mt-1 text-body-sm text-text-200">
-          Equivalencia de un monto anterior según la inflación publicada.
-        </p>
-      </div>
+      <SectionHeader />
 
-      {!history ? (
-        <UnavailableNotice>
-          No fue posible consultar el historial de inflación.
-        </UnavailableNotice>
-      ) : !eligibleMonths.length ? (
-        <UnavailableNotice>
-          Se necesitan al menos dos meses publicados para realizar esta
-          comparación.
-        </UnavailableNotice>
+      {!history || !eligibleMonths.length ? (
+        <>
+          <DisabledFields loading={false} />
+          {/* The result sentence's line. */}
+          <p className="mt-4 min-h-[4lh] text-body-sm md:min-h-[2lh]">
+            <UnavailableStatus>
+              {!history
+                ? "No fue posible consultar el historial de inflación."
+                : "Se necesitan al menos dos meses publicados para realizar esta comparación."}
+            </UnavailableStatus>
+          </p>
+        </>
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
@@ -219,7 +229,7 @@ export const PurchasingPowerSection = ({
             </div>
           </div>
           {result ? (
-            <p className="mt-4 text-body-sm text-text-300">
+            <p className="mt-4 min-h-[4lh] text-body-sm text-text-300 md:min-h-[2lh]">
               {pesos.format(amount)} de {formatMonth(result.fromMonth)} conserva
               aproximadamente el {percent.format(result.retainedPercent)}% de su
               poder de compra si se mantiene como efectivo hasta{" "}

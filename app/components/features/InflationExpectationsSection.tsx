@@ -12,7 +12,10 @@ import {
 } from "~/components/ui/HistoryChart";
 import { Segmented } from "~/components/ui/Segmented";
 import { Skeleton } from "~/components/ui/Skeleton";
-import { UnavailableNotice } from "~/components/ui/UnavailableNotice";
+import {
+  UnavailableFigureLine,
+  UnavailableNotice,
+} from "~/components/ui/UnavailableNotice";
 import {
   EXPECTATIONS_RECENT_YEARS,
   EXPECTATIONS_YEARS_PARAM,
@@ -87,9 +90,9 @@ const Tile = ({ label, value, detail, note }: TileProps) => (
     <p className="font-mono text-label-caps text-text-200 uppercase">{label}</p>
     {value === undefined ? (
       <>
-        <Skeleton className="h-9 w-28" />
-        <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-4 w-40" />
+        <Skeleton className="mx-auto h-lh w-28 text-data-display" />
+        <Skeleton className="mx-auto h-lh w-48 text-data-label" />
+        <Skeleton className="mx-auto h-lh w-40 text-data-label" />
       </>
     ) : (
       <>
@@ -97,7 +100,7 @@ const Tile = ({ label, value, detail, note }: TileProps) => (
           {value === null ? "s/d" : formatExpectationRate(value)}
         </p>
         <p className="min-h-lh text-center font-mono text-data-label text-text-400">
-          {detail}
+          {value === null ? <UnavailableFigureLine /> : detail}
         </p>
         <p className="min-h-lh text-center font-mono text-data-label text-text-400">
           {note}

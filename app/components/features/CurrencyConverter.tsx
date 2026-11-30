@@ -145,8 +145,8 @@ const CurrencyConverter = ({
         </div>
       </div>
 
-      {/* One helper slot for every state: it carries the notice when there is nothing to convert. */}
-      <p className="mt-4 ml-auto min-h-[1.5em] text-right text-body-sm text-text-400">
+      {/* One helper slot for every state: it carries the notice when there is nothing to convert. Below `md` its sentences wrap, so it reserves two lines there. */}
+      <p className="mt-4 ml-auto min-h-[2lh] text-right text-body-sm text-text-400 md:min-h-lh">
         {loading ? (
           <Skeleton className="ml-auto h-4 w-3/4" />
         ) : !hasQuotes ? (

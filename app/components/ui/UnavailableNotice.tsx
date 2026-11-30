@@ -34,4 +34,17 @@ const UnavailableStatus = ({
   </span>
 );
 
-export { UnavailableNotice, UnavailableStatus };
+/** The text of an unavailable figure's line, under its `s/d`. */
+export const UNAVAILABLE_FIGURE = "No disponible en este momento";
+
+/**
+ * The line under an unavailable figure's `s/d`, in place of its period or detail, so a card keeps the populated geometry. It takes the line height of the line it replaces.
+ * `short` is for tiles too narrow for the full phrase on one line, such as the Resumen's key figures at four columns.
+ */
+const UnavailableFigureLine = ({ short = false }: { short?: boolean }) => (
+  <UnavailableStatus className="leading-none">
+    {short ? "No disponible" : UNAVAILABLE_FIGURE}
+  </UnavailableStatus>
+);
+
+export { UnavailableFigureLine, UnavailableNotice, UnavailableStatus };

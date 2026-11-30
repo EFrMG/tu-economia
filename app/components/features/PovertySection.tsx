@@ -10,7 +10,10 @@ import {
 } from "~/components/ui/HistoryChart";
 import { Segmented } from "~/components/ui/Segmented";
 import { Skeleton } from "~/components/ui/Skeleton";
-import { UnavailableNotice } from "~/components/ui/UnavailableNotice";
+import {
+  UnavailableFigureLine,
+  UnavailableNotice,
+} from "~/components/ui/UnavailableNotice";
 import { indecServiceUrl } from "~/lib/indec";
 import { formatReleaseDate, nextRelease } from "~/lib/indec-calendar";
 import {
@@ -100,9 +103,9 @@ const RateTile = ({
     <p className="font-mono text-label-caps text-text-200 uppercase">{label}</p>
     {value === undefined ? (
       <>
-        <Skeleton className="h-9 w-28" />
-        <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-4 w-40" />
+        <Skeleton className="mx-auto h-lh w-28 text-data-display" />
+        <Skeleton className="mx-auto h-lh w-48 text-data-label" />
+        <Skeleton className="mx-auto h-lh w-40 text-data-label" />
       </>
     ) : (
       <>
@@ -110,9 +113,13 @@ const RateTile = ({
           {value === null ? "s/d" : formatPovertyRate(value)}
         </p>
         <p className="min-h-lh text-center font-mono text-data-label text-text-400">
-          {period
-            ? `${formatSemester(period)}${provisional ? " · provisorio" : ""}`
-            : ""}
+          {value === null ? (
+            <UnavailableFigureLine />
+          ) : period ? (
+            `${formatSemester(period)}${provisional ? " · provisorio" : ""}`
+          ) : (
+            ""
+          )}
         </p>
         <p className="min-h-lh text-center font-mono text-data-label text-text-400">
           {change != null ? (

@@ -1,6 +1,7 @@
 import { CopyableCard } from "~/components/features/CopyableCard";
 import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
 import { Skeleton } from "~/components/ui/Skeleton";
+import { UnavailableFigureLine } from "~/components/ui/UnavailableNotice";
 import { indicatorCardId } from "~/lib/indicator-search";
 import {
   formatIndicatorCardText,
@@ -50,8 +51,8 @@ const IndicatorCard = ({
 
         {loading ? (
           <div className="stack-2" aria-hidden="true">
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-3 w-24" />
+            <Skeleton className="mx-auto h-lh w-32 text-data-display" />
+            <Skeleton className="mx-auto h-lh w-24 text-data-label" />
           </div>
         ) : result?.point ? (
           <div className="stack-2">
@@ -64,12 +65,14 @@ const IndicatorCard = ({
             </p>
           </div>
         ) : (
-          <p
-            className="text-center font-mono text-label-caps text-tertiary-text-400 uppercase"
-            role="status"
-          >
-            Esta serie no está disponible en este momento.
-          </p>
+          <div className="stack-2">
+            <p className="text-center font-mono text-data-display text-text-100">
+              s/d
+            </p>
+            <p className="text-center font-mono text-data-label">
+              <UnavailableFigureLine />
+            </p>
+          </div>
         )}
       </div>
 
