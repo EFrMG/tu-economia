@@ -256,16 +256,13 @@ const UnsummarizedList = ({ notices }: { notices: BoletinNotice[] }) => (
       id="boletin-unsummarized-heading"
       className="mb-1 font-mono text-label-caps text-text-200 uppercase"
     >
-      Otras normas de esta edición
+      Otras normas de esta edición (sin resumen disponible)
     </h3>
-    <p className="mb-3 text-body-sm text-text-400">
-      Sin resumen disponible. Consulte el texto oficial.
-    </p>
     <ul className="border-t border-base-700">
       {notices.map((notice) => (
         <li
           key={notice.id}
-          className="flex flex-col gap-x-4 gap-y-1 border-b border-base-700 py-3 sm:flex-row sm:items-baseline sm:justify-between"
+          className="flex max-w-none flex-col gap-x-4 gap-y-1 border-b border-base-700 py-3 sm:flex-row sm:items-baseline sm:justify-between"
         >
           <p className="min-w-0 text-body-sm text-text-200">
             <span className="mr-2 font-mono text-data-label text-text-400">
