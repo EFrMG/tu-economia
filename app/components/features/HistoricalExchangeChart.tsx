@@ -282,12 +282,6 @@ const HistoricalExchangeChart = ({
             ? "Brecha entre cierres de venta Blue y Oficial."
             : "Precio de venta en pesos argentinos."}
         </p>
-        {/* From `sm` up this status line is reserved in every state, so a partial failure explains itself without pushing the plot down. On mobile an empty reserved line would only add space, so it collapses until there is a notice. */}
-        <p className="mt-1 min-h-[1.5em] text-body-sm max-sm:empty:hidden">
-          {plotState === "ready" && plotFailureNotice ? (
-            <UnavailableStatus>{plotFailureNotice}</UnavailableStatus>
-          ) : null}
-        </p>
       </div>
 
       {view === "gap" ? (
@@ -337,7 +331,12 @@ const HistoricalExchangeChart = ({
         </>
       )}
 
-      {view === "quotes" && plotState === "ready" && quotesNote ? (
+      {/* Under the plot, so a note that appears once the data has loaded never moves the plot itself. A failed series outranks one without closes. */}
+      {plotState === "ready" && plotFailureNotice ? (
+        <p className="mt-3 ml-auto text-right text-body-sm">
+          <UnavailableStatus>{plotFailureNotice}</UnavailableStatus>
+        </p>
+      ) : view === "quotes" && plotState === "ready" && quotesNote ? (
         <p className="mt-3 ml-auto text-right text-body-sm text-text-400">
           {quotesNote}
         </p>

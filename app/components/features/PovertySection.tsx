@@ -156,16 +156,28 @@ const PovertySection = ({ data }: PovertySectionProps) => {
     setSearchParams(next, { preventScrollReset: true });
   };
 
-  const rangeToggle = (
-    <Segmented
-      label="Período del gráfico"
-      options={RANGES.map(({ years: value, label }) => ({ value, label }))}
-      selected={years}
-      disabled={!data}
-      onSelect={(value) =>
-        update(POVERTY_YEARS_PARAM, value === null ? null : String(value))
-      }
-    />
+  // The unit also changes the tiles, but it sits with the period so the chart's options share one line.
+  const chartControls = (
+    <div className="flex flex-wrap justify-end gap-2">
+      <Segmented
+        label="Unidad"
+        options={POVERTY_UNITS.map(({ id, label }) => ({ value: id, label }))}
+        selected={unit}
+        disabled={!data}
+        onSelect={(value) =>
+          update(POVERTY_UNIT_PARAM, value === "personas" ? null : value)
+        }
+      />
+      <Segmented
+        label="Período del gráfico"
+        options={RANGES.map(({ years: value, label }) => ({ value, label }))}
+        selected={years}
+        disabled={!data}
+        onSelect={(value) =>
+          update(POVERTY_YEARS_PARAM, value === null ? null : String(value))
+        }
+      />
+    </div>
   );
 
   // Search opens at the heading; the bordered section around it carries the highlight.
@@ -210,55 +222,37 @@ const PovertySection = ({ data }: PovertySectionProps) => {
         {tile("indigence", "Indigencia")}
       </div>
 
-      <div className="stack-4">
-        {/* The unit changes the tiles as well as the chart, so it sits above both the legend and the plot, apart from the chart's own period. */}
-        <div className="flex justify-end">
-          <Segmented
-            label="Unidad"
-            options={POVERTY_UNITS.map(({ id, label }) => ({
-              value: id,
-              label,
-            }))}
-            selected={unit}
-            disabled={!data}
-            onSelect={(value) =>
-              update(POVERTY_UNIT_PARAM, value === "personas" ? null : value)
-            }
+      <div>
+        {loading ? (
+          <>
+            <HistoryLegend series={SERIES} controls={chartControls} />
+            <ChartSkeleton lines={2} />
+          </>
+        ) : visible.length > 0 ? (
+          <HistoryChart
+            points={chartPoints(visible, unit)}
+            series={SERIES}
+            formatValue={formatPovertyRate}
+            formatAxis={(value) => `${value}%`}
+            formatX={formatSemester}
+            formatTick={formatSemesterShort}
+            caption={`Pobreza e indigencia de ${unit} por semestre`}
+            xHeader="Semestre"
+            fromZero
+            controls={chartControls}
           />
-        </div>
-
-        <div>
-          {loading ? (
-            <>
-              <HistoryLegend series={SERIES} controls={rangeToggle} />
-              <ChartSkeleton lines={2} />
-            </>
-          ) : visible.length > 0 ? (
-            <HistoryChart
-              points={chartPoints(visible, unit)}
-              series={SERIES}
-              formatValue={formatPovertyRate}
-              formatAxis={(value) => `${value}%`}
-              formatX={formatSemester}
-              formatTick={formatSemesterShort}
-              caption={`Pobreza e indigencia de ${unit} por semestre`}
-              xHeader="Semestre"
-              fromZero
-              controls={rangeToggle}
-            />
-          ) : (
-            <>
-              {/* The legend's line stays, so the notice takes the plot's place and nothing below moves. */}
-              <HistoryLegend series={SERIES} controls={rangeToggle} muted />
-              <div className="flex h-64 w-full items-center justify-center px-4">
-                <UnavailableNotice>
-                  No fue posible consultar la serie de pobreza del INDEC en este
-                  momento.
-                </UnavailableNotice>
-              </div>
-            </>
-          )}
-        </div>
+        ) : (
+          <>
+            {/* The legend's line stays, so the notice takes the plot's place and nothing below moves. */}
+            <HistoryLegend series={SERIES} controls={chartControls} muted />
+            <div className="flex h-64 w-full items-center justify-center px-4">
+              <UnavailableNotice>
+                No fue posible consultar la serie de pobreza del INDEC en este
+                momento.
+              </UnavailableNotice>
+            </div>
+          </>
+        )}
       </div>
 
       {/* A fixed line in every state: the observations themselves live in the tooltip and the screen-reader table. */}
