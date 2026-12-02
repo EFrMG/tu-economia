@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the monthly Precios refresh in one go: download, aggregate, build, then the repository checks. See "Refreshing" in docs/product-price-feed.md.
 #
-# Run it from a machine in Argentina: datos.produccion.gob.ar refuses GitHub's runners and may refuse other foreign IPs.
+# The Refresh prices workflow runs it monthly.
 #
 #     scripts/refresh-prices.sh [work-directory]   # defaults to $SEPA_WORK, then ${TMPDIR:-/tmp}/sepa
 #

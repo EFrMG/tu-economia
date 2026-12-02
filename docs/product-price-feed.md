@@ -48,7 +48,13 @@ The *Precios* tab of *Mi economía* shows what common products cost at the super
 
 ## Refreshing (monthly)
 
-The refresh is a manual routine, run from a machine in Argentina around the 3rd of each month. `datos.produccion.gob.ar` answers `403 Forbidden` to GitHub-hosted runners. A self-hosted runner was ruled out because the repository is public and its pull-request workflows could run on it.
+The `Refresh prices` workflow (`.github/workflows/refresh-prices.yml`) runs `scripts/refresh-prices.sh` on the 3rd of every month or on demand. It commits to the branch as `github-actions[bot]` and nothing when the basket is unchanged.
+
+The workflow is on trial: in November 2026 `datos.produccion.gob.ar` answered `403 Forbidden` to GitHub-hosted runners, read then as a block on GitHub's IPs, though the host may only be unreliable at times.
+
+When a run fails, such as on a basket GTIN that left the archive or a source that refuses the runner, run the script by hand, preferably from a machine in Argentina.
+
+A self-hosted runner was ruled out because the repository is public and its pull-request workflows could run on it.
 
 `scripts/refresh-prices.sh [work-directory]` (or `mise run refresh-prices -- [work-directory]`) runs `download`, `aggregate` and `build` below, then `pnpm test` and a Wrangler dry run, and lists the changed generated files. The work directory defaults to `$SEPA_WORK`, then `${TMPDIR:-/tmp}/sepa`, must be outside the repository and owned by you. When `build` fails on a GTIN that left the archive, it prints the `candidates` and `build` commands to finish by hand.
 

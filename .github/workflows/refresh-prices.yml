@@ -1,0 +1,55 @@
+name: Refresh prices
+
+# Rebuilds the Precios basket from the newest SEPA archive and commits the result straight to master as github-actions[bot].
+# The archive is about 320 MB and is only ever parsed, never committed; the work directory lives in the runner's temp folder. A push made with the default token does not start the Tests workflow, so the script runs `pnpm test` itself and the job commits only if it passes.
+on:
+  schedule:
+    - cron: "0 9 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-prices
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v4.3.0
+      - run: pnpm install --frozen-lockfile
+
+      # Diagnostic only: a 403 on every attempt points to a block, a mix of timeouts, 5xx and 200 to an unreliable host.
+      - name: Probe datos.produccion.gob.ar
+        continue-on-error: true
+        run: |
+          for attempt in 1 2 3; do
+            curl --silent --show-error --output /dev/null --max-time 60 \
+              --user-agent "TuEconomia/1.0 (build-price-basket)" \
+              --write-out "attempt $attempt: HTTP %{http_code} in %{time_total}s from %{remote_ip}\n" \
+              "https://datos.produccion.gob.ar/api/3/action/package_show?id=sepa-precios" || true
+
+            sleep 20
+          done
+
+      - name: Download, aggregate, build and verify
+        run: scripts/refresh-prices.sh "${{ runner.temp }}/sepa"
+
+      - name: Commit and push
+        run: |
+          git add -A app/lib/price-basket.generated.json app/lib/price-basket-server.generated.json public/precios
+
+          if git diff --cached --quiet; then
+            echo "The basket is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh price basket from the SEPA archive"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

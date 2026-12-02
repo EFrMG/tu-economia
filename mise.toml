@@ -7,7 +7,7 @@ python = "3.13"
 pnpm = "11.21.0"
 
 [tasks.refresh-prices]
-description = "Run the monthly Precios refresh (download, build, checks); run it from Argentina"
+description = "Run the monthly Precios refresh by hand (download, build, checks)"
 run = "scripts/refresh-prices.sh"
 
 [tasks.d1-migrate-local]
