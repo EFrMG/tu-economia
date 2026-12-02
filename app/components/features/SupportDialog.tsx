@@ -298,8 +298,9 @@ const SupportDialog = ({
                   size="sm"
                   className="flex-1 gap-2"
                 >
+                  {/* Its glyph leaves more room inside its box than the other icons, so the margin brings the label to the same gap. */}
                   <MdOutlineBugReport
-                    className="text-base"
+                    className="-mx-0.5 text-base"
                     aria-hidden="true"
                   />
                   Reportar un problema
