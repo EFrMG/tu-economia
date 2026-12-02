@@ -326,6 +326,34 @@ const povertyRow = (
   observaciones,
 });
 
+const labourRow = (
+  periodo: string,
+  desocupacion: number,
+  observaciones: string | null = null,
+) => ({
+  area_geografica_nom: "T_31_A",
+  periodo,
+  tasa_de_actividad: 48.6,
+  tasa_de_empleo: 44.8,
+  tasa_de_desocupacion: desocupacion,
+  tasa_de_subocupacion: 11.1,
+  observaciones,
+});
+
+/** Answers each EPH service with its own rows. */
+const ephFetch = (poverty: unknown[], labour: unknown[]) =>
+  vi.fn(async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+
+    expect(url.searchParams.get("area_geografica_nom")).toBe("eq.T_31_A");
+    expect(url.searchParams.get("periodo")).toBeNull();
+
+    if (url.pathname === "/v1/pobreza_eph") return response(poverty);
+    if (url.pathname === "/v1/mercado_trabajo_eph") return response(labour);
+
+    throw new Error(`unexpected service ${url.pathname}`);
+  });
+
 describe("INDEC poverty", () => {
   it("orders the semesters, separates the provisional mark from INDEC's other observations and keeps the first of a repeated semester", async () => {
     const { buildPoverty } = await import("./indec.server");
@@ -360,20 +388,15 @@ describe("INDEC poverty", () => {
   });
 
   it("reads the whole series of the 31 agglomerations without the monthly window, and drops malformed rows", async () => {
-    const fetch = vi.fn(async (input: string | URL | Request) => {
-      const url = new URL(String(input));
-
-      expect(url.pathname).toBe("/v1/pobreza_eph");
-      expect(url.searchParams.get("area_geografica_nom")).toBe("eq.T_31_A");
-      expect(url.searchParams.get("periodo")).toBeNull();
-
-      return response([
+    const fetch = ephFetch(
+      [
         povertyRow("20252S", 28.2),
         povertyRow("20261S", 32.3),
         { ...povertyRow("20262S", 30), tasa_pobreza_personas: 130 },
         { ...povertyRow("2027", 30) },
-      ]);
-    });
+      ],
+      [labourRow("20262T", 7.9)],
+    );
 
     vi.stubGlobal("fetch", fetch);
 
@@ -387,7 +410,7 @@ describe("INDEC poverty", () => {
       "2025-S2",
       "2026-S1",
     ]);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(getIndecSourceHealth().status).toBe("fetched");
   });
 
@@ -400,8 +423,96 @@ describe("INDEC poverty", () => {
 
     expect(await getPovertyData({ INDEC_API_TOKEN: "token" })).toBeNull();
     expect(await getPovertyData({})).toBeNull();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(getIndecSourceHealth().status).toBe("failed");
+  });
+});
+
+describe("INDEC labour market", () => {
+  it("orders the quarters, keeps the provisional mark apart and drops the note about formality the page does not show", async () => {
+    const { buildLabourMarket } = await import("./indec.server");
+
+    const data = buildLabourMarket([
+      labourRow("20262T", 7.9, "Dato provisorio"),
+      labourRow(
+        "20234T",
+        5.7,
+        "La información respecto a la condición de formalidad en el emplo se encuentra disponible a partir del cuarto trimestre de 2023.",
+      ),
+      labourRow("20193T", 9.7, "No incluyen el aglomerado Gran Resistencia."),
+      labourRow("20162T", 9.3),
+      labourRow("20162T", 99),
+    ]);
+
+    expect(data?.points.map((point) => point.period)).toEqual([
+      "2016-T2",
+      "2019-T3",
+      "2023-T4",
+      "2026-T2",
+    ]);
+
+    expect(data?.points[0]).toEqual({
+      period: "2016-T2",
+      rates: {
+        activity: 48.6,
+        employment: 44.8,
+        unemployment: 9.3,
+        underemployment: 11.1,
+      },
+      note: null,
+      provisional: false,
+    });
+
+    expect(data?.points[1]).toMatchObject({
+      note: "No incluyen el aglomerado Gran Resistencia.",
+    });
+    expect(data?.points[2]).toMatchObject({ note: null, provisional: false });
+    expect(data?.points[3]).toMatchObject({ note: null, provisional: true });
+    expect(buildLabourMarket([])).toBeNull();
+  });
+
+  it("shares one copy with poverty, so both cards cost two requests together", async () => {
+    const fetch = ephFetch(
+      [povertyRow("20261S", 32.3)],
+      [
+        labourRow("20252T", 7.6),
+        labourRow("20262T", 7.9),
+        { ...labourRow("20263T", 7), tasa_de_desocupacion: -1 },
+      ],
+    );
+
+    vi.stubGlobal("fetch", fetch);
+
+    const { getLabourMarketData, getPovertyData } =
+      await import("./indec.server");
+
+    const env = { INDEC_API_TOKEN: "token" };
+    const labour = await getLabourMarketData(env);
+    const poverty = await getPovertyData(env);
+
+    expect(labour?.points.map((point) => point.period)).toEqual([
+      "2025-T2",
+      "2026-T2",
+    ]);
+    expect(poverty?.points).toHaveLength(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails the copy when either service fails, so the cards never come from different days", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) =>
+        String(input).includes("mercado_trabajo_eph")
+          ? response({ message: "x" }, 503)
+          : response([povertyRow("20261S", 32.3)]),
+      ),
+    );
+
+    const { getLabourMarketData, getPovertyData } =
+      await import("./indec.server");
+
+    expect(await getLabourMarketData({ INDEC_API_TOKEN: "token" })).toBeNull();
+    expect(await getPovertyData({ INDEC_API_TOKEN: "token" })).toBeNull();
   });
 });
 
@@ -415,7 +526,13 @@ describe("INDEC saved copies", () => {
       ["valorizacion_canastas_cba_cbt", basketRows("202609")],
       ["indice_salarios", [row({ periodo: "202608", valor: 2.73 })]],
       ["ipc_nacional", [general("202609", "v_m", 1.9)]],
-      ["pobreza_eph", [povertyRow("20261S", 32.3)]],
+      [
+        "eph",
+        [
+          { ...povertyRow("20261S", 32.3), service: "pobreza_eph" },
+          { ...labourRow("20262T", 7.9), service: "mercado_trabajo_eph" },
+        ],
+      ],
     ];
 
     for (const [service, rows] of copies)
@@ -430,8 +547,12 @@ describe("INDEC saved copies", () => {
 
     const db = await copiesAt("2026-11-11T20:00:00.000Z");
 
-    const { getIndecData, getPovertyData, getIndecSourceHealth } =
-      await import("./indec.server");
+    const {
+      getIndecData,
+      getLabourMarketData,
+      getPovertyData,
+      getIndecSourceHealth,
+    } = await import("./indec.server");
 
     const data = await getIndecData({ DB: db });
 
@@ -439,6 +560,7 @@ describe("INDEC saved copies", () => {
     expect(data.wages?.period).toBe("2026-08-01");
     expect(data.prices?.general.monthly).toBe(1.9);
     expect((await getPovertyData({ DB: db }))?.points).toHaveLength(1);
+    expect((await getLabourMarketData({ DB: db }))?.points).toHaveLength(1);
     expect(fetch).not.toHaveBeenCalled();
 
     expect(getIndecSourceHealth()).toMatchObject({

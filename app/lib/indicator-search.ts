@@ -154,6 +154,20 @@ const SECTIONS: readonly {
     title: "Actividad económica (EMAE)",
     aliases: ["emae", "actividad", "estimador mensual de actividad economica"],
   },
+  {
+    id: "mercado-de-trabajo",
+    pathname: "/actividad",
+    title: "Mercado de trabajo",
+    aliases: [
+      "desocupacion",
+      "desempleo",
+      "subocupacion",
+      "tasa de empleo",
+      "tasa de actividad",
+      "empleo",
+      "trabajo",
+    ],
+  },
 ];
 
 const entity = (

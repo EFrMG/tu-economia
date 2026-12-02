@@ -222,12 +222,12 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
               unidades de actualización (UVA, UVI, CER e ICL); Dólar, el sector
               externo (reservas internacionales, dólar minorista, dólar
               mayorista de referencia y riesgo país); y Actividad, el estimador
-              mensual de actividad económica (EMAE) y el dinero (base monetaria
-              y variación interanual del M2 privado). El Resumen reúne algunas
-              cifras clave con un enlace a cada sección. Cada tarjeta indica su
-              unidad y presenta el valor tal como lo informa la serie, sin
-              conversiones de escala o frecuencia. Las tasas se expresan como
-              nominales anuales.
+              mensual de actividad económica (EMAE), el mercado de trabajo y el
+              dinero (base monetaria y variación interanual del M2 privado). El
+              Resumen reúne algunas cifras clave con un enlace a cada sección.
+              Cada tarjeta indica su unidad y presenta el valor tal como lo
+              informa la serie, sin conversiones de escala o frecuencia. Las
+              tasas se expresan como nominales anuales.
             </p>
             <p>
               Todas las series, salvo el riesgo país, se consultan directamente
@@ -327,6 +327,18 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
               semestre del año anterior. Los semestres con observaciones del
               INDEC, como un dato provisorio o un aglomerado no relevado, se
               marcan en el gráfico con la observación correspondiente.
+            </p>
+            <p>
+              El panel del mercado de trabajo, en la sección Actividad, utiliza
+              el servicio de mercado de trabajo de la misma encuesta: las tasas
+              de desocupación y de subocupación, calculadas sobre la población
+              económicamente activa, y las de empleo y de actividad, calculadas
+              sobre la población total. Las tasas son trimestrales, desde el
+              segundo trimestre de 2016, y corresponden al total de los 31
+              aglomerados urbanos. La variación se expresa en puntos
+              porcentuales frente al mismo trimestre del año anterior, y los
+              trimestres con observaciones del INDEC se marcan en el gráfico
+              como en el panel de pobreza.
             </p>
             <p>
               El panel de actividad utiliza las series del EMAE de{" "}

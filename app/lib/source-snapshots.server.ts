@@ -14,7 +14,7 @@ export interface Snapshot<Row> {
 
 /** A slow-changing upstream source whose rows are kept in D1. See docs/market-data.md#saved-copies. */
 export interface SnapshotSource<Row> {
-  /** The source and a schema version, such as `indec:pobreza_eph@1`. Bump the version when the stored shape changes, so an old copy is never read with the new one. */
+  /** The source and a schema version, such as `indec:ipc_nacional@1`. Bump the version when the stored shape changes, so an old copy is never read with the new one. */
   key: string;
   /** Checks each stored row again when it is read. */
   schema: z.ZodType<Row>;

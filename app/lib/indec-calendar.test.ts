@@ -19,6 +19,7 @@ describe("INDEC release calendar", () => {
       "salarios",
       "emae",
       "pobreza",
+      "trabajo",
     ] as const;
     for (const indicator of indicators) {
       const releases = INDEC_RELEASES.filter(

@@ -59,6 +59,10 @@ describe("indicator search", () => {
       pathname: "/dolar",
       hash: "dolar-en-uva",
     });
+    expect(target("Mercado de trabajo")).toMatchObject({
+      pathname: "/actividad",
+      hash: "mercado-de-trabajo",
+    });
     expect(target("Depósitos frente a la inflación")).toMatchObject({
       pathname: "/tasas",
       hash: "depositos-e-inflacion",

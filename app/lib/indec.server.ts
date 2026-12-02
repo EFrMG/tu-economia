@@ -29,6 +29,11 @@ import {
   type PovertyData,
   type PovertyPoint,
 } from "~/lib/poverty";
+import {
+  LABOUR_SERVICE,
+  type LabourMarketData,
+  type LabourPoint,
+} from "~/lib/labour-market";
 
 const REQUEST_TIMEOUT_MS = 8_000;
 
@@ -121,7 +126,7 @@ async function fetchServiceRows<Row>(
   return parsed;
 }
 
-/** One saved copy per service, refreshed by the daily cron; see `SCHEDULED_SOURCES`. */
+/** One saved copy per service (the two EPH services share one), refreshed by the daily cron; see `SCHEDULED_SOURCES`. */
 const indecSource = <Row>(
   service: string,
   schema: z.ZodType<Row>,
@@ -334,16 +339,16 @@ const PRICES_SOURCE = monthlySource(PRICES_SERVICE, {
   or: "(region.eq.Nacional,nivel.eq.Nivel General)",
 });
 
-/** A percentage, or `null` when INDEC replaced it with a conventional sign. */
-const povertyRate = z.number().finite().min(0).max(100).nullable();
+/** A percentage, or `null` when INDEC replaced it with a conventional sign; the EPH rates of both services. */
+const percentage = z.number().finite().min(0).max(100).nullable();
 
 const povertyRowSchema = z.object({
   /** `YYYY1S` or `YYYY2S`. */
   periodo: z.string().regex(/^\d{4}[12]S$/),
-  tasa_pobreza_personas: povertyRate,
-  tasa_pobreza_hogares: povertyRate,
-  tasa_indigencia_personas: povertyRate,
-  tasa_indigencia_hogares: povertyRate,
+  tasa_pobreza_personas: percentage,
+  tasa_pobreza_hogares: percentage,
+  tasa_indigencia_personas: percentage,
+  tasa_indigencia_hogares: percentage,
   observaciones: z.string().nullable().optional(),
 });
 
@@ -383,24 +388,134 @@ export function buildPoverty(rows: PovertyRow[]): PovertyData | null {
 }
 
 /** The whole series: about two rows a year since the second semester of 2016, far from the page limit. */
-const POVERTY_SOURCE = indecSource(POVERTY_SERVICE, povertyRowSchema, () => ({
+const POVERTY_PARAMS = {
   select:
     "periodo,tasa_pobreza_personas,tasa_pobreza_hogares,tasa_indigencia_personas,tasa_indigencia_hogares,observaciones",
   area_geografica_nom: `eq.${POVERTY_AREA}`,
   order: "periodo.asc",
-}));
+};
 
-/** The four services, for the cron's refresh. */
+const labourRowSchema = z.object({
+  /** `YYYY1T` to `YYYY4T`. */
+  periodo: z.string().regex(/^\d{4}[1-4]T$/),
+  tasa_de_actividad: percentage,
+  tasa_de_empleo: percentage,
+  tasa_de_desocupacion: percentage,
+  tasa_de_subocupacion: percentage,
+  observaciones: z.string().nullable().optional(),
+});
+
+export type LabourRow = z.infer<typeof labourRowSchema>;
+
+/** About the formal and informal employment rates, which the page does not show. */
+const UNSHOWN_NOTE = /formalidad/i;
+
+/** One point per quarter, oldest first; a repeated quarter keeps its first row. */
+export function buildLabourMarket(rows: LabourRow[]): LabourMarketData | null {
+  const byQuarter = new Map<string, LabourRow>();
+
+  for (const row of rows)
+    if (!byQuarter.has(row.periodo)) byQuarter.set(row.periodo, row);
+
+  const points = [...byQuarter.values()]
+    .sort((a, b) => a.periodo.localeCompare(b.periodo))
+    .map((row): LabourPoint => {
+      const text = row.observaciones?.trim() || null;
+      const provisional = text !== null && PROVISIONAL_NOTE.test(text);
+      const note =
+        provisional || (text && UNSHOWN_NOTE.test(text)) ? null : text;
+
+      return {
+        period: `${row.periodo.slice(0, 4)}-T${row.periodo.slice(4, 5)}`,
+        rates: {
+          activity: row.tasa_de_actividad,
+          employment: row.tasa_de_empleo,
+          unemployment: row.tasa_de_desocupacion,
+          underemployment: row.tasa_de_subocupacion,
+        },
+        note,
+        provisional,
+      };
+    });
+
+  return points.length ? { points } : null;
+}
+
+/** The whole quarterly series since the second quarter of 2016 (about four rows a year). Only the total of the 31 agglomerations is published, as for poverty. */
+const LABOUR_PARAMS = {
+  select:
+    "periodo,tasa_de_actividad,tasa_de_empleo,tasa_de_desocupacion,tasa_de_subocupacion,observaciones",
+  area_geografica_nom: `eq.${POVERTY_AREA}`,
+  order: "periodo.asc",
+};
+
+const ephRowSchema = z.discriminatedUnion("service", [
+  povertyRowSchema.extend({ service: z.literal(POVERTY_SERVICE) }),
+  labourRowSchema.extend({ service: z.literal(LABOUR_SERVICE) }),
+]);
+
+type EphRow = z.infer<typeof ephRowSchema>;
+
+/**
+ * The two EPH services, in one copy and one refresh slot (the cron's slots are full; see `SCHEDULED_SOURCES`). Two requests; a failure in either keeps the whole previous copy.
+ * Each row names its service, so the poverty and labour rows are validated with their own schema.
+ */
+const EPH_SOURCE: SnapshotSource<EphRow> = {
+  key: `${KEY_PREFIX}eph@${SNAPSHOT_VERSION}`,
+  schema: ephRowSchema,
+  fetchRows: async (env) => {
+    const [poverty, labour] = await Promise.all([
+      fetchServiceRows(
+        POVERTY_SERVICE,
+        povertyRowSchema,
+        POVERTY_PARAMS,
+        env.INDEC_API_TOKEN,
+      ),
+      fetchServiceRows(
+        LABOUR_SERVICE,
+        labourRowSchema,
+        LABOUR_PARAMS,
+        env.INDEC_API_TOKEN,
+      ),
+    ]);
+
+    return [
+      ...poverty.map((row) => ({ ...row, service: POVERTY_SERVICE }) as const),
+      ...labour.map((row) => ({ ...row, service: LABOUR_SERVICE }) as const),
+    ];
+  },
+};
+
+const ephRows = <Service extends EphRow["service"]>(
+  rows: EphRow[],
+  service: Service,
+) =>
+  rows.filter(
+    (row): row is Extract<EphRow, { service: Service }> =>
+      row.service === service,
+  );
+
+/** The five services in four copies, for the cron's refresh. */
 export const INDEC_SOURCES: readonly SnapshotSource<unknown>[] = [
   BASKETS_SOURCE,
   WAGES_SOURCE,
   PRICES_SOURCE,
-  POVERTY_SOURCE,
+  EPH_SOURCE,
 ];
 
 /** `null` when the service cannot be read; only `/precios` asks for it, so it stays out of `getIndecData`. */
 export const getPovertyData = (env: SnapshotEnv, now = new Date()) =>
-  loadRows(POVERTY_SOURCE, env, now).then(buildPoverty, () => null);
+  loadRows(EPH_SOURCE, env, now).then(
+    (rows) => buildPoverty(ephRows(rows, POVERTY_SERVICE)),
+    () => null,
+  );
+
+/** `null` when the service cannot be read; only `/actividad` asks for it. */
+export const getLabourMarketData = (env: SnapshotEnv, now = new Date()) =>
+  loadRows(EPH_SOURCE, env, now).then(
+    (rows) => buildLabourMarket(ephRows(rows, LABOUR_SERVICE)),
+    () => null,
+  );
 
 /** The three services fail independently; wages lose only their real change when the IPC cannot be read. */
 export async function getIndecData(

@@ -4,20 +4,17 @@
  * `indec-calendar.test.ts` fails once the covered semester ends.
  *
  * Source: https://www.indec.gob.ar/ftp/cuadros/publicaciones/calendario_2sem2026.pdf
- * (converted to text as `docs/sources/INDEC/calendario_2sem2026.txt`).
- *
- * The calendar also lists mercado de trabajo (trimestral), which can be added
- * here when that surface lands. */
+ * (converted to text as `docs/sources/INDEC/calendario_2sem2026.txt`). */
 
 /** Last day the calendar is in force; the test fails after this date. */
 export const INDEC_CALENDAR_EXPIRES_AT = "2026-12-31";
 
 export type IndecCalendarIndicator =
-  "ipc" | "canasta" | "salarios" | "emae" | "pobreza";
+  "ipc" | "canasta" | "salarios" | "emae" | "pobreza" | "trabajo";
 
 export interface IndecRelease {
   indicator: IndecCalendarIndicator;
-  /** Data period covered, `YYYY-MM`; a semester is its last month. */
+  /** Data period covered, `YYYY-MM`; a quarter or semester is its last month. */
   period: string;
   /** Publication date, `YYYY-MM-DD`. */
   releaseDate: string;
@@ -59,6 +56,11 @@ export const INDEC_RELEASES: readonly IndecRelease[] = [
   // Incidencia de la pobreza y de la indigencia, 31 aglomerados urbanos. The
   // second semester of 2026 is published in the first semester of 2027.
   { indicator: "pobreza", period: "2026-06", releaseDate: "2026-09-24" },
+
+  // Mercado de trabajo. Tasas e indicadores socioeconómicos (EPH), 31
+  // aglomerados urbanos.
+  { indicator: "trabajo", period: "2026-06", releaseDate: "2026-09-17" },
+  { indicator: "trabajo", period: "2026-09", releaseDate: "2026-12-18" },
 ] as const;
 
 const releaseDateFormatter = new Intl.DateTimeFormat("es-AR", {
