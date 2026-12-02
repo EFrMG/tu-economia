@@ -21,7 +21,7 @@ import {
 export function meta() {
   return pageMeta({
     description:
-      "Dólar, inflación, canasta básica y salarios, tasas de préstamos, hipotecarios UVA y tarjetas por entidad, actividad económica, empresas, noticias, resúmenes del Boletín Oficial y un registro personal de sueldo y gastos, con fuentes y metodología documentadas.",
+      "Dólar, inflación, canasta básica y salarios, tasas de préstamos, hipotecarios UVA y tarjetas por entidad, actividad económica y empleo, empresas, noticias, resúmenes del Boletín Oficial y un registro personal de sueldo y gastos, con fuentes y metodología documentadas.",
     path: "/",
   });
 }
@@ -91,6 +91,7 @@ export default function Home() {
                 "Blue, Oficial, MEP, CCL y Cripto, con compra, venta y variación diaria",
                 "Cierres y brecha Blue–Oficial de 7, 30 o 90 días",
                 "Dólar mayorista, reservas y riesgo país",
+                "Dólar mayorista medido en UVA, frente a su promedio desde 2016",
               ]}
               icon={<HiOutlineCurrencyDollar />}
             />
@@ -100,6 +101,7 @@ export default function Home() {
               description="La inflación y lo que significa para un hogar: cuánto cuesta la canasta básica y si los salarios acompañan a los precios."
               points={[
                 "Inflación mensual, interanual y esperada a 12 meses",
+                "Inflación esperada por el REM frente a la que midió el INDEC",
                 "Canasta básica alimentaria y total, por adulto y para un hogar de cuatro personas",
                 "Salarios por sector y su variación real",
                 "Inflación por rubro y por región",
@@ -125,9 +127,11 @@ export default function Home() {
             <ScrollFeature
               id="Actividad"
               title="Actividad"
-              description="La evolución de la economía y del dinero en circulación."
+              description="La evolución de la economía, del empleo y del dinero en circulación."
               points={[
                 "EMAE: variación interanual y mensual desestacionalizada",
+                "Desocupación, subocupación, empleo y actividad, por trimestre",
+                "Empleo formal e informal",
                 "Base monetaria y M2 privado",
               ]}
               icon={<HiOutlinePresentationChartLine />}
