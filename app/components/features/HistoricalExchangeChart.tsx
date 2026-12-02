@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 
 import {
   CHART_PERIODS,
@@ -15,6 +15,7 @@ import {
   UnavailableNotice,
   UnavailableStatus,
 } from "~/components/ui/UnavailableNotice";
+import { Button } from "~/components/ui/Button";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
 import {
@@ -52,6 +53,17 @@ const formatDate = (value: string) =>
 const formatDay = (value: string) =>
   fullDateLabel.format(new Date(`${value}T00:00:00.000Z`));
 
+const longDayLabel = new Intl.DateTimeFormat("es-AR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "2 de diciembre de 2026", as the other figure tiles write their dates. */
+const formatLongDay = (value: string) =>
+  longDayLabel.format(new Date(`${value}T00:00:00.000Z`));
+
 const formatPeso = (value: number) => `$${formatAmount(value)}`;
 
 const formatPercent = (value: number) =>
@@ -86,70 +98,77 @@ const GAP_SERIES: readonly HistorySeries[] = [
 
 type GapSummary = ReturnType<typeof gapPeriodChange>;
 
+interface GapTileProps {
+  label: string;
+  /** `undefined` while loading, `null` when there is no figure. */
+  value: string | null | undefined;
+  /** Colours a negative figure, as the chart's own scale does. */
+  negative?: boolean;
+  detail: string;
+}
+
+/** The same tile as the other figures above a chart, rendering the same lines in every state so the chart below never moves. */
+const GapTile = ({ label, value, negative = false, detail }: GapTileProps) => (
+  <div className="stack-2 border border-base-700 bg-base-900/75 p-4">
+    <p className="font-mono text-label-caps text-text-200 uppercase">{label}</p>
+    {value === undefined ? (
+      <>
+        <Skeleton className="mx-auto h-lh w-28 text-data-display" />
+        <Skeleton className="mx-auto h-lh w-48 text-data-label" />
+      </>
+    ) : (
+      <>
+        <p
+          className={`text-center font-mono text-data-display ${negative ? "text-red-text-400" : "text-text-100"}`}
+        >
+          {value ?? "s/d"}
+        </p>
+        <p className="min-h-lh text-center font-mono text-data-label text-text-400">
+          {detail}
+        </p>
+      </>
+    )}
+  </div>
+);
+
 interface GapSummaryBlockProps {
   /** `null` while loading or when the period has no comparable closes. */
   summary: GapSummary;
   loading?: boolean;
 }
 
-/**
- * The two metrics above the gap chart. The block renders the same three lines in every state so the section below it never moves: values, skeletons, or reserved "s/d" lines.
- */
+/** The two figures above the gap chart. */
 const GapSummaryBlock = ({
   summary,
   loading = false,
-}: GapSummaryBlockProps) => (
-  <div className="mb-4 grid gap-4 border-b border-base-700 pb-4 sm:grid-cols-2">
-    <div>
-      <p className="font-mono text-label-caps text-text-200 uppercase">
-        Última brecha del período
-      </p>
-      {loading ? (
-        <>
-          <Skeleton className="h-6 w-28" />
-          <Skeleton className="h-3 w-20" />
-        </>
-      ) : (
-        <>
-          <p
-            className={`font-mono text-data-display ${summary && summary.last.gap < 0 ? "text-red-text-400" : "text-text-100"}`}
-          >
-            {summary ? formatPercent(summary.last.gap) : "s/d"}
-          </p>
-          <p className="min-h-[0.75rem] font-mono text-data-label text-text-400">
-            {summary ? formatDate(summary.last.fecha) : ""}
-          </p>
-        </>
-      )}
+}: GapSummaryBlockProps) => {
+  const change = summary?.change ?? null;
+
+  return (
+    <div className="mb-5 grid gap-4 sm:grid-cols-2">
+      <GapTile
+        label="Última brecha del período"
+        value={
+          loading ? undefined : summary ? formatPercent(summary.last.gap) : null
+        }
+        negative={summary !== null && summary.last.gap < 0}
+        detail={summary ? formatLongDay(summary.last.fecha) : ""}
+      />
+      <GapTile
+        label="Cambio entre cierres disponibles"
+        value={
+          loading ? undefined : change === null ? null : formatPoints(change)
+        }
+        negative={change !== null && change < 0}
+        detail={
+          summary && change !== null
+            ? `Desde el ${formatLongDay(summary.first.fecha)}`
+            : ""
+        }
+      />
     </div>
-    <div>
-      <p className="font-mono text-label-caps text-text-200 uppercase">
-        Cambio entre cierres disponibles
-      </p>
-      {loading ? (
-        <>
-          <Skeleton className="h-6 w-28" />
-          <Skeleton className="h-3 w-20" />
-        </>
-      ) : (
-        <>
-          <p
-            className={`font-mono text-data-display ${summary?.change != null && summary.change < 0 ? "text-red-text-400" : "text-text-100"}`}
-          >
-            {summary?.change === null || summary?.change === undefined
-              ? "s/d"
-              : formatPoints(summary.change)}
-          </p>
-          <p className="min-h-[0.75rem] font-mono text-data-label text-text-400">
-            {summary
-              ? `${formatDate(summary.first.fecha)} a ${formatDate(summary.last.fecha)}`
-              : ""}
-          </p>
-        </>
-      )}
-    </div>
-  </div>
-);
+  );
+};
 
 /** Stands in for the plotting area when there is nothing to draw, so the card keeps its height. */
 const PlotUnavailable = ({ children }: { children: ReactNode }) => (
@@ -270,18 +289,31 @@ const HistoricalExchangeChart = ({
       className={`border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
       aria-labelledby="historical-chart-title"
     >
-      <div className="mb-5">
-        <h2
-          id="historical-chart-title"
-          className="font-heading text-headline-md text-text-100"
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h2
+            id="historical-chart-title"
+            className="font-heading text-headline-md text-text-100"
+          >
+            {view === "gap" ? "Brecha histórica" : "Evolución histórica"}
+          </h2>
+          <p className="mt-1 text-body-sm text-text-200">
+            {view === "gap"
+              ? "Brecha entre cierres de venta Blue y Oficial."
+              : "Precio de venta en pesos argentinos."}
+          </p>
+        </div>
+
+        {/* Names the view it switches to. */}
+        <Button
+          href={`?view=${view === "gap" ? "quotes" : "gap"}&period=${period}`}
+          preventScrollReset
+          variant="outline"
+          size="sm"
+          className="shrink-0"
         >
-          {view === "gap" ? "Brecha histórica" : "Evolución histórica"}
-        </h2>
-        <p className="mt-1 text-body-sm text-text-200">
-          {view === "gap"
-            ? "Brecha entre cierres de venta Blue y Oficial."
-            : "Precio de venta en pesos argentinos."}
-        </p>
+          {view === "gap" ? "Evolución" : "Brecha"}
+        </Button>
       </div>
 
       {view === "gap" ? (
@@ -341,18 +373,6 @@ const HistoricalExchangeChart = ({
           {quotesNote}
         </p>
       ) : null}
-
-      <div className="mt-5 flex justify-end border-t border-base-700 pt-4">
-        <Link
-          to={`?view=${view === "gap" ? "quotes" : "gap"}&period=${period}`}
-          preventScrollReset
-          className="block w-fit font-mono text-data-label text-primary-text-100 focus-visible:outline-none hocus:underline"
-        >
-          {view === "gap"
-            ? "Ver cotizaciones históricas"
-            : "Ver brecha histórica"}
-        </Link>
-      </div>
     </section>
   );
 };

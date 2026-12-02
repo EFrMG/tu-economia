@@ -10,6 +10,8 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** Forwarded to the underlying anchor when `href` is set. */
   download?: boolean | string;
   target?: string;
+  /** Forwarded to the router link when `href` is internal, for links that only change the search params. */
+  preventScrollReset?: boolean;
 }
 
 const baseStyles =
@@ -42,6 +44,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       size = "md",
       href,
       isExternal,
+      preventScrollReset,
       children,
       ...props
     },
@@ -68,6 +71,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       return (
         <Link
           to={href}
+          preventScrollReset={preventScrollReset}
           className={combinedClassName}
           {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         >
