@@ -16,6 +16,11 @@ import {
   buildInflationExpectations,
   type InflationExpectations,
 } from "~/lib/inflation-expectations";
+import {
+  buildDollarInUva,
+  monthEndPairs,
+  type DollarInUva,
+} from "~/lib/dollar-uva";
 
 const BCRA_BASE = "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias";
 
@@ -37,6 +42,8 @@ const INFLATION_VARIABLE = 27;
 const ANNUAL_INFLATION_VARIABLE = 28;
 const EXPECTED_INFLATION_VARIABLE = 29;
 const DEPOSITS_VARIABLE = 12;
+const WHOLESALE_DOLLAR_VARIABLE = 5;
+const UVA_VARIABLE = 31;
 
 /**
  * The current REM starts with the survey of June 2016, where the BCRA's REM workbook starts too. Series `29` also carries an earlier survey (2004 to 2012) followed by a gap; it is left out.
@@ -45,6 +52,9 @@ const EXPECTED_INFLATION_FROM = "2016-06-01";
 
 /** The first month a REM forecast is about: the first survey, of June 2016, forecast June 2017. Earlier year-on-year inflation has nothing to be compared with. */
 const ANNUAL_INFLATION_FROM = "2017-06-01";
+
+/** The first UVA value; the wholesale dollar (series `5`, since 2002) is read from the same day. */
+const DOLLAR_IN_UVA_FROM = "2016-03-31";
 
 /** The deposit-vs-inflation comparison covers the months since 2000; the BCRA series starts in 1985. */
 const DEPOSIT_HISTORY_FROM = "2000-01-01";
@@ -233,24 +243,64 @@ export const BCRA_LATEST_SOURCE: SnapshotSource<VariablePoint> = {
 const tagged = (variable: number, points: IndicatorPoint[]) =>
   points.map((point): VariablePoint => ({ variable, ...point }));
 
+const isDollarOrUva = (row: VariablePoint) =>
+  row.variable === WHOLESALE_DOLLAR_VARIABLE || row.variable === UVA_VARIABLE;
+
 /**
- * Monthly inflation, year-on-year inflation and the REM's expected inflation, in one copy and one refresh slot (the cron's slots are full; see `SCHEDULED_SOURCES`).
- * Three requests; a failure in any keeps the whole previous copy, so the three series never come from different days.
+ * The wholesale dollar and the UVA on the last day of each month that has both, oldest first.
+ * With a previous copy, only the month of its latest sample is asked again (one page each instead of about 6,500 daily rows), and the earlier months are kept.
  */
-export const INFLATION_HISTORY_SOURCE: SnapshotSource<VariablePoint> = {
-  key: "bcra:history:inflation@1",
+async function fetchDollarAndUvaSamples(
+  previous: VariablePoint[] = [],
+): Promise<VariablePoint[]> {
+  const kept = previous.filter(isDollarOrUva);
+
+  const latest = kept.reduce<string | null>(
+    (last, row) => (last === null || row.date > last ? row.date : last),
+    null,
+  );
+
+  const from = latest ? `${latest.slice(0, 7)}-01` : DOLLAR_IN_UVA_FROM;
+
+  const [dollar, uva] = await Promise.all([
+    fetchSeriesHistory(WHOLESALE_DOLLAR_VARIABLE, from),
+    fetchSeriesHistory(UVA_VARIABLE, from),
+  ]);
+
+  const samples = monthEndPairs(dollar, uva);
+
+  if (!samples.length)
+    throw new Error("El dólar mayorista y la UVA no comparten fechas.");
+
+  return [
+    ...kept.filter((row) => row.date < from),
+    ...samples.flatMap(({ date, dollar: dollarValue, uva: uvaValue }) => [
+      { variable: WHOLESALE_DOLLAR_VARIABLE, date, value: dollarValue },
+      { variable: UVA_VARIABLE, date, value: uvaValue },
+    ]),
+  ];
+}
+
+/**
+ * The monthly histories, in one copy and one refresh slot (the cron's slots are full; see `SCHEDULED_SOURCES`): monthly, year-on-year and the REM's expected inflation, and the wholesale dollar and the UVA sampled once a month.
+ * A failure in any series keeps the whole previous copy, so the series never come from different days.
+ */
+export const MONTHLY_HISTORY_SOURCE: SnapshotSource<VariablePoint> = {
+  key: "bcra:history:monthly@1",
   schema: storedPointSchema.extend({ variable: z.number().int() }),
-  fetchRows: async () => {
-    const [monthly, annual, expected] = await Promise.all([
+  fetchRows: async (_env, _now, previous) => {
+    const [monthly, annual, expected, dollarAndUva] = await Promise.all([
       fetchSeriesHistory(INFLATION_VARIABLE),
       fetchSeriesHistory(ANNUAL_INFLATION_VARIABLE, ANNUAL_INFLATION_FROM),
       fetchSeriesHistory(EXPECTED_INFLATION_VARIABLE, EXPECTED_INFLATION_FROM),
+      fetchDollarAndUvaSamples(previous),
     ]);
 
     return [
       ...tagged(INFLATION_VARIABLE, monthly),
       ...tagged(ANNUAL_INFLATION_VARIABLE, annual),
       ...tagged(EXPECTED_INFLATION_VARIABLE, expected),
+      ...dollarAndUva,
     ];
   },
 };
@@ -269,21 +319,21 @@ export const COUNTRY_RISK_SOURCE: SnapshotSource<IndicatorPoint> = {
 
 /** Shares the validated inflation history between the purchasing-power and deposit calculators and the inflation resource. */
 export const getMonthlyInflationHistory = (env: SnapshotEnv) =>
-  inflationSeries(env, INFLATION_VARIABLE);
+  monthlySeries(env, INFLATION_VARIABLE);
 
-/** One series of the inflation copy, oldest first. A copy without it fails, so a page shows the series as unavailable instead of empty. */
-async function inflationSeries(
+/** One series of the monthly copy, oldest first. A copy without it fails, so a page shows the series as unavailable instead of empty. */
+async function monthlySeries(
   env: SnapshotEnv,
   variable: number,
 ): Promise<IndicatorPoint[]> {
-  const rows = await loadRows(INFLATION_HISTORY_SOURCE, env);
+  const rows = await loadRows(MONTHLY_HISTORY_SOURCE, env);
 
   const points = rows.flatMap((row) =>
     row.variable === variable ? [{ date: row.date, value: row.value }] : [],
   );
 
   if (!points.length)
-    throw new Error(`La copia de inflación no incluye la serie ${variable}.`);
+    throw new Error(`La copia mensual no incluye la serie ${variable}.`);
 
   return points;
 }
@@ -293,11 +343,21 @@ export async function getInflationExpectations(
   env: SnapshotEnv,
 ): Promise<InflationExpectations> {
   const [expected, actual] = await Promise.all([
-    inflationSeries(env, EXPECTED_INFLATION_VARIABLE),
-    inflationSeries(env, ANNUAL_INFLATION_VARIABLE),
+    monthlySeries(env, EXPECTED_INFLATION_VARIABLE),
+    monthlySeries(env, ANNUAL_INFLATION_VARIABLE),
   ]);
 
   return buildInflationExpectations(expected, actual);
+}
+
+/** How many UVA one wholesale dollar bought at the end of each month since the UVA began. */
+export async function getDollarInUva(env: SnapshotEnv): Promise<DollarInUva> {
+  const [dollar, uva] = await Promise.all([
+    monthlySeries(env, WHOLESALE_DOLLAR_VARIABLE),
+    monthlySeries(env, UVA_VARIABLE),
+  ]);
+
+  return buildDollarInUva(dollar, uva);
 }
 
 export const getDepositRateHistory = (env: SnapshotEnv) =>

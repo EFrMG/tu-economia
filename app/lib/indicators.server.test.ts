@@ -255,7 +255,7 @@ describe("economic indicators", () => {
     ]);
   });
 
-  it("saves monthly, year-on-year and expected inflation in one copy, one request each", async () => {
+  it("saves the inflation series and the monthly dollar and UVA in one copy, one request each", async () => {
     const pages: Record<string, ReturnType<typeof seriesPage>> = {
       "27": seriesPage(27, 2, [
         { fecha: "2026-09-30", valor: 1.9 },
@@ -269,6 +269,8 @@ describe("economic indicators", () => {
         { fecha: "2025-09-30", valor: 25 },
         { fecha: "2024-09-30", valor: 30 },
       ]),
+      "5": seriesPage(5, 1, [{ fecha: "2026-11-11", valor: 1500 }]),
+      "31": seriesPage(31, 1, [{ fecha: "2026-11-11", valor: 2000 }]),
     };
 
     const fetch = vi.fn(async (input: string | URL | Request) => {
@@ -305,17 +307,124 @@ describe("economic indicators", () => {
       `${bcraBase}/27?limit=3000&offset=0`,
       `${bcraBase}/28?limit=3000&offset=0&desde=2017-06-01`,
       `${bcraBase}/29?limit=3000&offset=0&desde=2016-06-01`,
+      `${bcraBase}/31?limit=3000&offset=0&desde=2016-03-31`,
+      `${bcraBase}/5?limit=3000&offset=0&desde=2016-03-31`,
     ]);
   });
 
-  it("fails the inflation copy when any of its three series fails, rather than mixing days", async () => {
+  it("keeps the dollar and the UVA of each month's last shared day, never a UVA day ahead of the dollar", async () => {
+    const pages: Record<string, ReturnType<typeof seriesPage>> = {
+      "5": seriesPage(5, 4, [
+        { fecha: "2026-11-11", valor: 1500 },
+        { fecha: "2026-11-10", valor: 1490 },
+        { fecha: "2026-10-31", valor: 1450 },
+        { fecha: "2026-10-30", valor: 1440 },
+      ]),
+      "31": seriesPage(31, 5, [
+        { fecha: "2026-11-20", valor: 2100 },
+        { fecha: "2026-11-11", valor: 2000 },
+        { fecha: "2026-11-10", valor: 1999 },
+        { fecha: "2026-10-31", valor: 1950 },
+        { fecha: "2026-10-30", valor: 1949 },
+      ]),
+    };
+
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: string | URL | Request) =>
-        String(input).includes("/29?")
+      vi.fn(async (input: string | URL | Request) => {
+        const variable = new URL(String(input)).pathname.split("/").at(-1)!;
+
+        return response(
+          pages[variable] ??
+            seriesPage(Number(variable), 1, [
+              { fecha: "2026-09-30", valor: 1 },
+            ]),
+        );
+      }),
+    );
+
+    const { getDollarInUva } = await import("./indicators.server");
+
+    expect(await getDollarInUva({})).toEqual({
+      points: [
+        { date: "2026-10-31", dollar: 1450, uva: 1950, ratio: 1450 / 1950 },
+        { date: "2026-11-11", dollar: 1500, uva: 2000, ratio: 0.75 },
+      ],
+    });
+  });
+
+  it("asks a refresh only for the month of the copy's latest dollar and UVA sample", async () => {
+    const urls: string[] = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = new URL(String(input));
+        const variable = Number(url.pathname.split("/").at(-1));
+        urls.push(url.pathname.split("/").at(-1) + url.search);
+
+        const detalle =
+          variable === 5
+            ? [{ fecha: "2026-11-11", valor: 1500 }]
+            : variable === 31
+              ? [
+                  { fecha: "2026-11-11", valor: 2000 },
+                  { fecha: "2026-10-31", valor: 1950 },
+                ]
+              : [{ fecha: "2026-09-30", valor: 1 }];
+
+        return response(seriesPage(variable, detalle.length, detalle));
+      }),
+    );
+
+    const { MONTHLY_HISTORY_SOURCE } = await import("./indicators.server");
+
+    const previous = [
+      { variable: 27, date: "2026-08-31", value: 1.7 },
+      { variable: 5, date: "2026-09-30", value: 1400 },
+      { variable: 31, date: "2026-09-30", value: 1900 },
+      { variable: 5, date: "2026-11-05", value: 1480 },
+      { variable: 31, date: "2026-11-05", value: 1990 },
+    ];
+
+    const rows = await MONTHLY_HISTORY_SOURCE.fetchRows(
+      {},
+      new Date("2026-11-12T06:05:00Z"),
+      previous,
+    );
+
+    expect(urls.filter((url) => /^(5|31)\?/.test(url)).sort()).toEqual([
+      "31?limit=3000&offset=0&desde=2026-11-01",
+      "5?limit=3000&offset=0&desde=2026-11-01",
+    ]);
+
+    expect(
+      rows.filter((row) => row.variable === 5 || row.variable === 31),
+    ).toEqual([
+      { variable: 5, date: "2026-09-30", value: 1400 },
+      { variable: 31, date: "2026-09-30", value: 1900 },
+      { variable: 5, date: "2026-11-11", value: 1500 },
+      { variable: 31, date: "2026-11-11", value: 2000 },
+    ]);
+
+    // The inflation series are read whole, so the previous copy's rows are not carried over.
+    expect(rows).not.toContainEqual(previous[0]);
+  });
+
+  it("fails the monthly copy when any of its series fails, rather than mixing days", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const variable = Number(
+          new URL(String(input)).pathname.split("/").at(-1),
+        );
+
+        return variable === 29
           ? response({}, 500)
-          : response(seriesPage(27, 1, [{ fecha: "2026-09-30", valor: 1.9 }])),
-      ),
+          : response(
+              seriesPage(variable, 1, [{ fecha: "2026-09-30", valor: 1.9 }]),
+            );
+      }),
     );
 
     const { getMonthlyInflationHistory } = await import("./indicators.server");

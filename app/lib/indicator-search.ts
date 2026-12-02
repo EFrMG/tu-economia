@@ -60,6 +60,17 @@ const SECTIONS: readonly {
     aliases: ["historico", "cotizaciones historicas", "evolucion del dolar"],
   },
   {
+    id: "dolar-en-uva",
+    pathname: "/dolar",
+    title: "Dólar medido en UVA",
+    aliases: [
+      "dolar en uva",
+      "uva por dolar",
+      "poder de compra del dolar",
+      "dolar real",
+    ],
+  },
+  {
     id: "canasta-basica",
     pathname: "/precios",
     title: "Canasta básica",

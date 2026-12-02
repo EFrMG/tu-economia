@@ -55,6 +55,10 @@ describe("indicator search", () => {
       searchParams: { view: "gap" },
       hash: "historical-chart-title",
     });
+    expect(target("Dólar medido en UVA")).toMatchObject({
+      pathname: "/dolar",
+      hash: "dolar-en-uva",
+    });
     expect(target("Depósitos frente a la inflación")).toMatchObject({
       pathname: "/tasas",
       hash: "depositos-e-inflacion",

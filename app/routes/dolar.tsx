@@ -7,6 +7,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/dolar";
+import { DollarInUvaSection } from "~/components/features/DollarInUvaSection";
 import { HistoricalExchangeChart } from "~/components/features/HistoricalExchangeChart";
 import { IndicatorGroups } from "~/components/features/IndicatorCards";
 import {
@@ -15,6 +16,7 @@ import {
 } from "~/components/features/MarketRates";
 import { RouteFooter } from "~/components/ui/RouteFooter";
 import { isUnavailablePreview } from "~/lib/data-preview";
+import { DOLLAR_UVA_YEARS_PARAM } from "~/lib/dollar-uva";
 import {
   getDashboardHistory,
   getDashboardRates,
@@ -24,7 +26,7 @@ import {
   argentinaCalendarDate,
   chartViewFromSearchParam,
 } from "~/lib/exchange-rate-history";
-import { getIndicators } from "~/lib/indicators.server";
+import { getDollarInUva, getIndicators } from "~/lib/indicators.server";
 import { INDICATOR_DEFINITIONS, type IndicatorResult } from "~/lib/indicators";
 import { pageMeta } from "~/lib/meta";
 import { useFailedDataRetry } from "~/lib/use-failed-data-retry";
@@ -37,7 +39,7 @@ export function meta() {
   return pageMeta({
     title: "Dólar",
     description:
-      "Cotizaciones del dólar blue, oficial, MEP, CCL y cripto, conversor, evolución y brecha histórica, dólar mayorista, reservas y riesgo país.",
+      "Cotizaciones del dólar blue, oficial, MEP, CCL y cripto, conversor, evolución y brecha histórica, dólar mayorista, reservas, riesgo país y el dólar medido en UVA.",
     path: "/dolar",
   });
 }
@@ -58,6 +60,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
           point: null,
         })),
       ),
+      dollarInUva: Promise.resolve(null),
     };
   }
 
@@ -79,10 +82,16 @@ export function loader({ request, context }: Route.LoaderArgs) {
     }
   }).catch(() => ({ rates: null, history: unavailableHistory() }));
 
-  return { market, indicators: getIndicators(env) };
+  return {
+    market,
+    indicators: getIndicators(env),
+    dollarInUva: withUpstreamTimeout(10_000, () => getDollarInUva(env)).catch(
+      () => null,
+    ),
+  };
 }
 
-/** The chart's period and view are presentation state: the history already loaded covers every period. */
+/** The charts' periods and view are presentation state: the history already loaded covers every period. */
 export function shouldRevalidate({
   currentUrl,
   nextUrl,
@@ -99,7 +108,7 @@ export function shouldRevalidate({
   const current = new URLSearchParams(currentUrl.searchParams);
   const next = new URLSearchParams(nextUrl.searchParams);
 
-  for (const key of ["period", "view"]) {
+  for (const key of ["period", "view", DOLLAR_UVA_YEARS_PARAM]) {
     current.delete(key);
     next.delete(key);
   }
@@ -148,8 +157,13 @@ const DolarFooter = () => (
 export default function Dolar({ loaderData }: Route.ComponentProps) {
   const retryNeeded = useMemo(
     () =>
-      Promise.all([loaderData.market, loaderData.indicators]).then(
-        ([market, indicators]) =>
+      Promise.all([
+        loaderData.market,
+        loaderData.indicators,
+        loaderData.dollarInUva,
+      ]).then(
+        ([market, indicators, dollarInUva]) =>
+          dollarInUva === null ||
           marketRatesIncomplete(market.rates) ||
           market.history.historicalFailedSeries.length > 0 ||
           indicators.some(
@@ -163,7 +177,7 @@ export default function Dolar({ loaderData }: Route.ComponentProps) {
           ),
         () => true,
       ),
-    [loaderData.market, loaderData.indicators],
+    [loaderData.market, loaderData.indicators, loaderData.dollarInUva],
   );
 
   useFailedDataRetry(retryNeeded);
@@ -195,6 +209,15 @@ export default function Dolar({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
+      <Suspense fallback={<DollarInUvaSection />}>
+        <Await
+          resolve={loaderData.dollarInUva}
+          errorElement={<DollarInUvaSection data={null} />}
+        >
+          {(dollarInUva) => <DollarInUvaSection data={dollarInUva} />}
+        </Await>
+      </Suspense>
+
       <DolarFooter />
     </div>
   );
@@ -205,6 +228,7 @@ export function HydrateFallback() {
     <div className="stack-10">
       <MarketContent market={null} loading />
       <IndicatorGroups groups={INDICATOR_GROUPS_SHOWN} />
+      <DollarInUvaSection />
       <DolarFooter />
     </div>
   );

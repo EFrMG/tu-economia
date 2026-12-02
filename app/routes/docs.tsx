@@ -271,6 +271,17 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
               indica una inflación mayor que la esperada.
             </p>
             <p>
+              El panel del dólar medido en UVA, en la sección Dólar, divide el
+              dólar mayorista de referencia (Comunicación A 3500) por el valor
+              de la UVA del mismo día, ambos del BCRA. Se toma el último día
+              hábil de cada mes desde marzo de 2016, cuando comienza la UVA, y
+              el día más reciente para el mes en curso. Como la UVA se ajusta
+              por la inflación, el resultado indica cuánto compra un dólar en
+              pesos de poder adquisitivo constante. El promedio es el de todos
+              los cierres mensuales de la serie, y la diferencia se expresa como
+              porcentaje del promedio.
+            </p>
+            <p>
               Los valores se actualizan una vez por día, por la mañana, de modo
               que un dato publicado durante el día aparece al día siguiente. Si
               la fuente no responde, se sigue mostrando el último valor

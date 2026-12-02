@@ -1,4 +1,5 @@
-const BCRA_SERIES_URL = "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias";
+export const BCRA_SERIES_URL =
+  "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias";
 const BUSINESS_DAYS = "Diaria, en días con publicación";
 
 /** `pathname` is the page that shows the group's cards; search and the Resumen figures link there. */
