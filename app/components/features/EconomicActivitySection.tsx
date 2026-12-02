@@ -1,17 +1,12 @@
 import type { ReactNode } from "react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  type TooltipContentProps,
-} from "recharts";
 
 import { Acronym } from "~/components/ui/Acronym";
+import {
+  HistoryChart,
+  HistoryLegend,
+  type HistoryPoint,
+  type HistorySeries,
+} from "~/components/ui/HistoryChart";
 import {
   UnavailableFigureLine,
   UnavailableNotice,
@@ -26,6 +21,7 @@ import {
   formatActivityChange,
   formatActivityMonth,
   formatActivityShortMonth,
+  type ActivityObservation,
   type EconomicActivity,
 } from "~/lib/economic-activity";
 import { useAnchorHighlight } from "~/lib/use-anchor-highlight";
@@ -45,25 +41,20 @@ const activityValueColor = (value: number | null) =>
         ? "text-secondary-text-400"
         : "text-text-100";
 
-const ActivityTooltip = ({ active, label, payload }: TooltipContentProps) => {
-  if (!active || typeof label !== "string") return null;
+const SERIES: readonly HistorySeries[] = [
+  {
+    key: "yearOverYear",
+    label: "Variación interanual",
+    stroke: "var(--color-primary-500)",
+    textClassName: "text-primary-text-100",
+  },
+];
 
-  const value = payload?.find(
-    (entry) => entry.dataKey === "yearOverYear",
-  )?.value;
-
-  return (
-    <div className="border border-base-700 bg-surface-900 px-3 py-2">
-      <p className="font-mono text-data-label text-text-200">
-        {formatActivityMonth(label)}
-      </p>
-      <p className="mt-1 font-mono text-data-label text-text-100">
-        Variación interanual:{" "}
-        {formatActivityChange(typeof value === "number" ? value : null)}
-      </p>
-    </div>
-  );
-};
+const chartPoints = (observations: ActivityObservation[]) =>
+  observations.map((point): HistoryPoint => ({
+    x: point.date,
+    values: { yearOverYear: point.yearOverYear },
+  }));
 
 interface ActivityTileProps {
   label: string;
@@ -102,11 +93,14 @@ const ActivityTile = ({ label, value, period, note }: ActivityTileProps) => (
   </div>
 );
 
-/** Stands in for the plot when there is nothing to draw, so the panel keeps its height. */
+/** Stands in for the plot when there is nothing to draw, under a muted legend, so the panel keeps its height. */
 const PlotUnavailable = ({ children }: { children: ReactNode }) => (
-  <div className="flex h-56 w-full items-center justify-center px-4">
-    {children}
-  </div>
+  <>
+    <HistoryLegend series={SERIES} muted />
+    <div className="flex h-56 w-full items-center justify-center px-4">
+      {children}
+    </div>
+  </>
 );
 
 const EconomicActivitySection = ({
@@ -187,94 +181,29 @@ const EconomicActivitySection = ({
       )}
 
       <div className="border-t border-base-700 pt-4">
-        <p className="mb-5 font-mono text-label-caps text-text-200 uppercase">
-          Variación interanual
-          {yearOverYearCount > 1
-            ? ` · últimos ${observations.length} meses`
-            : ""}
-        </p>
         {loading ? (
-          <ChartSkeleton className="h-56" />
-        ) : yearOverYearCount > 1 ? (
           <>
-            <div className="h-56 w-full" aria-hidden="true">
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
-                initialDimension={{ width: 320, height: 224 }}
-              >
-                <LineChart
-                  data={observations}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                  accessibilityLayer={false}
-                >
-                  <CartesianGrid
-                    stroke="var(--color-base-700)"
-                    strokeDasharray="2 4"
-                    vertical={false}
-                  />
-                  <ReferenceLine y={0} stroke="var(--color-base-700)" />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={formatActivityShortMonth}
-                    stroke="var(--color-text-400)"
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={24}
-                    tick={{ fontFamily: "var(--font-mono)", fontSize: 11 }}
-                  />
-                  <YAxis
-                    tickFormatter={(value: number) => `${value}%`}
-                    stroke="var(--color-text-400)"
-                    tickLine={false}
-                    axisLine={false}
-                    width="auto"
-                    tick={{ fontFamily: "var(--font-mono)", fontSize: 11 }}
-                  />
-                  <Tooltip
-                    content={(props) => <ActivityTooltip {...props} />}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="yearOverYear"
-                    name="Variación interanual"
-                    stroke="var(--color-primary-500)"
-                    strokeWidth={2}
-                    dot={false}
-                    activeDot={{ r: 3, fill: "var(--color-primary-500)" }}
-                    isAnimationActive={false}
-                    connectNulls={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-            {/* `sr-only` goes on a wrapper: a table ignores its 1px height and overflow clip, so its rows would still extend the page's scroll area. */}
-            <div className="sr-only">
-              <table>
-                <caption>Variación interanual del EMAE por mes</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Mes</th>
-                    <th scope="col">Variación interanual</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {observations.map((point) => (
-                    <tr key={point.date}>
-                      <th scope="row">{formatActivityMonth(point.date)}</th>
-                      <td>{formatActivityChange(point.yearOverYear)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <HistoryLegend series={SERIES} />
+            <ChartSkeleton className="h-56" />
           </>
+        ) : yearOverYearCount > 0 ? (
+          <HistoryChart
+            points={chartPoints(observations)}
+            series={SERIES}
+            formatValue={formatActivityChange}
+            formatAxis={(value) => `${value}%`}
+            formatX={formatActivityMonth}
+            formatTick={formatActivityShortMonth}
+            caption={`Variación interanual del EMAE, últimos ${observations.length} meses`}
+            xHeader="Mes"
+            referenceY={0}
+            className="h-56"
+          />
         ) : (
           <PlotUnavailable>
             {latest ? (
               <p className="max-w-prose text-center text-body-sm text-text-200">
-                No hay meses suficientes para trazar la serie.
+                La serie no informa variaciones interanuales para trazar.
               </p>
             ) : (
               <UnavailableNotice>

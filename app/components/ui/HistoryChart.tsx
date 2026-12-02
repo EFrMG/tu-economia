@@ -3,6 +3,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -41,6 +42,8 @@ interface HistoryChartProps {
   xHeader: string;
   /** Starts the value axis at zero, for rates whose size matters as much as their movement. */
   fromZero?: boolean;
+  /** A horizontal line at this value, such as zero for a change that can be negative; hidden while the value axis does not reach it. */
+  referenceY?: number;
   /** Options that change what the plot shows, such as its period, placed on the legend's line. */
   controls?: ReactNode;
   className?: string;
@@ -155,6 +158,7 @@ const HistoryChart = ({
   xHeader,
   formatAxis = formatValue,
   fromZero = false,
+  referenceY,
   controls,
   className = "h-64",
 }: HistoryChartProps) => {
@@ -199,6 +203,9 @@ const HistoryChart = ({
               strokeDasharray="2 4"
               vertical={false}
             />
+            {referenceY === undefined ? null : (
+              <ReferenceLine y={referenceY} stroke="var(--color-base-700)" />
+            )}
             <XAxis
               dataKey="x"
               tickFormatter={formatTick}
