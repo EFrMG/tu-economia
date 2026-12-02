@@ -335,10 +335,18 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
               económicamente activa, y las de empleo y de actividad, calculadas
               sobre la población total. Las tasas son trimestrales, desde el
               segundo trimestre de 2016, y corresponden al total de los 31
-              aglomerados urbanos. La variación se expresa en puntos
-              porcentuales frente al mismo trimestre del año anterior, y los
-              trimestres con observaciones del INDEC se marcan en el gráfico
-              como en el panel de pobreza.
+              aglomerados urbanos. Las tasas de empleo formal e informal, que el
+              INDEC publica desde el cuarto trimestre de 2023, también se
+              calculan sobre la población total y suman la tasa de empleo; a
+              partir de ellas, Tu Economía calcula la proporción de ocupados con
+              empleo informal (empleo informal sobre la suma de formal e
+              informal) y la muestra redondeada a un porcentaje entero, porque
+              ambas tasas se publican con un decimal. Su variación frente al
+              mismo trimestre del año anterior se expresa en puntos porcentuales
+              enteros. La variación se expresa en puntos porcentuales frente al
+              mismo trimestre del año anterior, y los trimestres con
+              observaciones del INDEC se marcan en el gráfico como en el panel
+              de pobreza.
             </p>
             <p>
               El panel de actividad utiliza las series del EMAE de{" "}

@@ -337,6 +337,8 @@ const labourRow = (
   tasa_de_empleo: 44.8,
   tasa_de_desocupacion: desocupacion,
   tasa_de_subocupacion: 11.1,
+  tasa_de_empleo_formal: periodo >= "20234T" ? 24.7 : null,
+  tasa_de_empleo_informal: periodo >= "20234T" ? 20.2 : null,
   observaciones,
 });
 
@@ -429,7 +431,7 @@ describe("INDEC poverty", () => {
 });
 
 describe("INDEC labour market", () => {
-  it("orders the quarters, keeps the provisional mark apart and drops the note about formality the page does not show", async () => {
+  it("orders the quarters, keeps the provisional mark apart and reads the formality rates from the fourth quarter of 2023", async () => {
     const { buildLabourMarket } = await import("./indec.server");
 
     const data = buildLabourMarket([
@@ -458,6 +460,8 @@ describe("INDEC labour market", () => {
         employment: 44.8,
         unemployment: 9.3,
         underemployment: 11.1,
+        formal: null,
+        informal: null,
       },
       note: null,
       provisional: false,
@@ -466,7 +470,11 @@ describe("INDEC labour market", () => {
     expect(data?.points[1]).toMatchObject({
       note: "No incluyen el aglomerado Gran Resistencia.",
     });
-    expect(data?.points[2]).toMatchObject({ note: null, provisional: false });
+    expect(data?.points[2]).toMatchObject({
+      rates: { formal: 24.7, informal: 20.2 },
+      note: expect.stringContaining("formalidad"),
+      provisional: false,
+    });
     expect(data?.points[3]).toMatchObject({ note: null, provisional: true });
     expect(buildLabourMarket([])).toBeNull();
   });
@@ -536,7 +544,10 @@ describe("INDEC saved copies", () => {
     ];
 
     for (const [service, rows] of copies)
-      await writeSnapshot(db, `indec:${service}@1`, { rows, fetchedAt });
+      await writeSnapshot(db, `indec:${service}@${service === "eph" ? 2 : 1}`, {
+        rows,
+        fetchedAt,
+      });
 
     return db;
   };

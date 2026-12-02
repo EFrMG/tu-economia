@@ -24,8 +24,14 @@ import {
   LABOUR_YEARS_PARAM,
   formatLabourChange,
   formatLabourRate,
+  formatLabourShare,
+  formatLabourShareChange,
   formatQuarter,
   formatQuarterShort,
+  informalShare,
+  informalShareChange,
+  labourNoteForView,
+  labourPointsForView,
   labourPointsForYears,
   labourSummary,
   labourViewDefinition,
@@ -35,6 +41,7 @@ import {
   type LabourMarketData,
   type LabourPoint,
   type LabourRate,
+  type LabourView,
 } from "~/lib/labour-market";
 import { useAnchorHighlight } from "~/lib/use-anchor-highlight";
 
@@ -64,17 +71,34 @@ const changeColor = (value: number | null, direction: LabourDirection) =>
       ? "text-red-text-400"
       : "text-secondary-text-400";
 
-const remarksOf = (point: LabourPoint) => [
-  ...(point.provisional ? [PROVISIONAL_REMARK] : []),
-  ...(point.note ? [point.note] : []),
-];
+const remarksOf = (point: LabourPoint, view: LabourView) => {
+  const note = labourNoteForView(point, view);
 
-const chartPoints = (points: LabourPoint[], rates: readonly LabourRate[]) =>
+  return [
+    ...(point.provisional ? [PROVISIONAL_REMARK] : []),
+    ...(note ? [note] : []),
+  ];
+};
+
+const chartPoints = (
+  points: LabourPoint[],
+  rates: readonly LabourRate[],
+  view: LabourView,
+) =>
   points.map((point): HistoryPoint => ({
     x: point.period,
     values: Object.fromEntries(rates.map((rate) => [rate, point.rates[rate]])),
-    remarks: remarksOf(point),
+    remarks: remarksOf(point, view),
   }));
+
+/** What each view's rates are measured over, under the tiles. */
+const BASES: Record<LabourView, string> = {
+  desocupacion:
+    "Desocupados y subocupados como porcentaje de la población económicamente activa, es decir, de quienes trabajan o buscan trabajo.",
+  empleo: "Ocupados y población activa como porcentaje de la población total.",
+  formalidad:
+    "Ocupados formales e informales sobre la población total; suman la tasa de empleo.",
+};
 
 interface RateTileProps {
   label: string;
@@ -144,12 +168,18 @@ const LabourMarketSection = ({ data }: LabourMarketSectionProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const view = labourViewFromParam(searchParams.get(LABOUR_VIEW_PARAM));
   const years = labourYearsFromParam(searchParams.get(LABOUR_YEARS_PARAM));
-  const { rates } = labourViewDefinition(view);
+  const { rates, fromZero } = labourViewDefinition(view);
 
   const loading = data === undefined;
   const points = data?.points ?? [];
   const summary = labourSummary(points);
-  const visible = labourPointsForYears(points, years);
+  const viewPoints = labourPointsForView(points, view);
+  const visible = labourPointsForYears(viewPoints, years);
+  const share = summary ? informalShare(summary.latest.rates) : null;
+  const shareChange = summary ? informalShareChange(summary) : null;
+
+  // The formality rates cover fewer quarters than the shorter range, so the range would change nothing.
+  const rangeMatters = viewPoints.length > LABOUR_RECENT_YEARS * 4;
   const release = nextRelease("trabajo");
 
   const series = rates.map(({ rate, label }, index): HistorySeries => ({
@@ -183,7 +213,7 @@ const LabourMarketSection = ({ data }: LabourMarketSectionProps) => {
         label="Período del gráfico"
         options={RANGES.map(({ years: value, label }) => ({ value, label }))}
         selected={years}
-        disabled={!data}
+        disabled={!data || !rangeMatters}
         onSelect={(value) =>
           update(LABOUR_YEARS_PARAM, value === null ? null : String(value))
         }
@@ -212,9 +242,7 @@ const LabourMarketSection = ({ data }: LabourMarketSectionProps) => {
         </h2>
         <p className="max-w-2xl text-body-sm text-text-300">
           Tasas trimestrales de la Encuesta Permanente de Hogares en los 31
-          aglomerados urbanos. La actividad y el empleo se miden sobre la
-          población total; la desocupación y la subocupación, sobre la población
-          económicamente activa.
+          aglomerados urbanos.
         </p>
       </div>
 
@@ -232,6 +260,28 @@ const LabourMarketSection = ({ data }: LabourMarketSectionProps) => {
         ))}
       </div>
 
+      {/* Two lines in every view and state (four on a phone), so switching views or loading never moves the chart. */}
+      <p className="min-h-[4lh] text-body-sm text-text-300 md:min-h-[2lh]">
+        {BASES[view]}
+        {view === "formalidad" && share !== null
+          ? ` El empleo informal es cerca del ${formatLabourShare(share)} de los ocupados (cálculo propio)`
+          : null}
+        {view === "formalidad" && share !== null && shareChange !== null ? (
+          <>
+            ,{" "}
+            {/* A larger informal share is the unambiguous reading that informality grew. */}
+            <span
+              className={`whitespace-nowrap ${changeColor(shareChange, "worse")}`}
+            >
+              {formatLabourShareChange(shareChange)}
+            </span>{" "}
+            interanual.
+          </>
+        ) : view === "formalidad" && share !== null ? (
+          "."
+        ) : null}
+      </p>
+
       <div>
         {loading ? (
           <>
@@ -243,6 +293,7 @@ const LabourMarketSection = ({ data }: LabourMarketSectionProps) => {
             points={chartPoints(
               visible,
               rates.map(({ rate }) => rate),
+              view,
             )}
             series={series}
             formatValue={formatLabourRate}
@@ -251,8 +302,7 @@ const LabourMarketSection = ({ data }: LabourMarketSectionProps) => {
             formatTick={formatQuarterShort}
             caption={`${rates.map(({ label }) => label).join(" y ")}, por trimestre`}
             xHeader="Trimestre"
-            // Unemployment's size matters as much as its movement; employment and activity sit near 45 % and only move a few points, which a zero baseline would flatten.
-            fromZero={view === "desocupacion"}
+            fromZero={fromZero}
             controls={chartControls}
           />
         ) : (

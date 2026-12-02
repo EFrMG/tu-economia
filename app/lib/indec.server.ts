@@ -40,6 +40,9 @@ const REQUEST_TIMEOUT_MS = 8_000;
 /** Bump when a service's `select` or schema changes, so an old copy is never read with the new shape. */
 const SNAPSHOT_VERSION = 1;
 
+/** The EPH copy's own version: 2 added the formality rates. */
+const EPH_SNAPSHOT_VERSION = 2;
+
 /** The API never answers more rows than this; a response that reaches it may be truncated, so it fails instead. */
 const PAGE_LIMIT = 1_000;
 
@@ -402,13 +405,13 @@ const labourRowSchema = z.object({
   tasa_de_empleo: percentage,
   tasa_de_desocupacion: percentage,
   tasa_de_subocupacion: percentage,
+  /** Formal and informal employment over the whole population; `null` before the fourth quarter of 2023. */
+  tasa_de_empleo_formal: percentage,
+  tasa_de_empleo_informal: percentage,
   observaciones: z.string().nullable().optional(),
 });
 
 export type LabourRow = z.infer<typeof labourRowSchema>;
-
-/** About the formal and informal employment rates, which the page does not show. */
-const UNSHOWN_NOTE = /formalidad/i;
 
 /** One point per quarter, oldest first; a repeated quarter keeps its first row. */
 export function buildLabourMarket(rows: LabourRow[]): LabourMarketData | null {
@@ -422,8 +425,6 @@ export function buildLabourMarket(rows: LabourRow[]): LabourMarketData | null {
     .map((row): LabourPoint => {
       const text = row.observaciones?.trim() || null;
       const provisional = text !== null && PROVISIONAL_NOTE.test(text);
-      const note =
-        provisional || (text && UNSHOWN_NOTE.test(text)) ? null : text;
 
       return {
         period: `${row.periodo.slice(0, 4)}-T${row.periodo.slice(4, 5)}`,
@@ -432,8 +433,10 @@ export function buildLabourMarket(rows: LabourRow[]): LabourMarketData | null {
           employment: row.tasa_de_empleo,
           unemployment: row.tasa_de_desocupacion,
           underemployment: row.tasa_de_subocupacion,
+          formal: row.tasa_de_empleo_formal,
+          informal: row.tasa_de_empleo_informal,
         },
-        note,
+        note: provisional ? null : text,
         provisional,
       };
     });
@@ -444,7 +447,7 @@ export function buildLabourMarket(rows: LabourRow[]): LabourMarketData | null {
 /** The whole quarterly series since the second quarter of 2016 (about four rows a year). Only the total of the 31 agglomerations is published, as for poverty. */
 const LABOUR_PARAMS = {
   select:
-    "periodo,tasa_de_actividad,tasa_de_empleo,tasa_de_desocupacion,tasa_de_subocupacion,observaciones",
+    "periodo,tasa_de_actividad,tasa_de_empleo,tasa_de_desocupacion,tasa_de_subocupacion,tasa_de_empleo_formal,tasa_de_empleo_informal,observaciones",
   area_geografica_nom: `eq.${POVERTY_AREA}`,
   order: "periodo.asc",
 };
@@ -461,7 +464,7 @@ type EphRow = z.infer<typeof ephRowSchema>;
  * Each row names its service, so the poverty and labour rows are validated with their own schema.
  */
 const EPH_SOURCE: SnapshotSource<EphRow> = {
-  key: `${KEY_PREFIX}eph@${SNAPSHOT_VERSION}`,
+  key: `${KEY_PREFIX}eph@${EPH_SNAPSHOT_VERSION}`,
   schema: ephRowSchema,
   fetchRows: async (env) => {
     const [poverty, labour] = await Promise.all([

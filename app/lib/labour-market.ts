@@ -2,7 +2,12 @@
 export const LABOUR_SERVICE = "mercado_trabajo_eph";
 
 export type LabourRate =
-  "activity" | "employment" | "unemployment" | "underemployment";
+  | "activity"
+  | "employment"
+  | "unemployment"
+  | "underemployment"
+  | "formal"
+  | "informal";
 
 export type LabourRates = Record<LabourRate, number | null>;
 
@@ -10,7 +15,7 @@ export interface LabourPoint {
   /** `YYYY-T1` to `YYYY-T4`. */
   period: string;
   rates: LabourRates;
-  /** INDEC's observation for the quarter, such as an agglomeration left out; the provisional mark is `provisional` instead. */
+  /** INDEC's observation for the quarter, such as an agglomeration left out or the start of the formality data; the provisional mark is `provisional` instead. */
   note: string | null;
   provisional: boolean;
 }
@@ -29,7 +34,10 @@ interface LabourRateDefinition {
   direction: LabourDirection;
 }
 
-/** Two views of two rates each; the first rate of a view is its main line. */
+/**
+ * Three views of two rates each; the first rate of a view is its main line.
+ * `fromZero` starts the value axis at zero where the rates' size matters as much as their movement; employment and activity sit near 45 % and move a few points, which a zero baseline would flatten.
+ */
 export const LABOUR_VIEWS = [
   {
     id: "desocupacion",
@@ -38,6 +46,7 @@ export const LABOUR_VIEWS = [
       { rate: "unemployment", label: "Desocupación", direction: "worse" },
       { rate: "underemployment", label: "Subocupación", direction: "worse" },
     ],
+    fromZero: true,
   },
   {
     id: "empleo",
@@ -46,11 +55,23 @@ export const LABOUR_VIEWS = [
       { rate: "employment", label: "Empleo", direction: "better" },
       { rate: "activity", label: "Actividad", direction: "neutral" },
     ],
+    fromZero: false,
+  },
+  {
+    id: "formalidad",
+    label: "Formalidad",
+    rates: [
+      { rate: "formal", label: "Empleo formal", direction: "better" },
+      // Over the whole population, informal employment also rises when more people find any work, so its change is not coloured; the informal share of the employed carries that reading.
+      { rate: "informal", label: "Empleo informal", direction: "neutral" },
+    ],
+    fromZero: true,
   },
 ] as const satisfies readonly {
   id: string;
   label: string;
   rates: readonly [LabourRateDefinition, LabourRateDefinition];
+  fromZero: boolean;
 }[];
 
 export type LabourView = (typeof LABOUR_VIEWS)[number]["id"];
@@ -62,7 +83,7 @@ export const LABOUR_VIEW_PARAM = "labourView";
 export const LABOUR_YEARS_PARAM = "labourYears";
 
 export const labourViewFromParam = (value: string | null): LabourView =>
-  value === "empleo" ? "empleo" : "desocupacion";
+  value === "empleo" || value === "formalidad" ? value : "desocupacion";
 
 export const labourViewDefinition = (view: LabourView) =>
   LABOUR_VIEWS.find((definition) => definition.id === view) ?? LABOUR_VIEWS[0];
@@ -70,6 +91,18 @@ export const labourViewDefinition = (view: LabourView) =>
 /** `null` is the whole series. */
 export const labourYearsFromParam = (value: string | null) =>
   value === String(LABOUR_RECENT_YEARS) ? LABOUR_RECENT_YEARS : null;
+
+/** The quarters with a value for any of the view's rates: the formality rates start in the fourth quarter of 2023, so that view leaves the earlier quarters out instead of drawing an empty stretch. */
+export const labourPointsForView = (
+  points: LabourPoint[],
+  view: LabourView,
+) => {
+  const { rates } = labourViewDefinition(view);
+
+  return points.filter((point) =>
+    rates.some(({ rate }) => point.rates[rate] !== null),
+  );
+};
 
 /** The last `years` years of quarters, or every point when `years` is `null`. */
 export const labourPointsForYears = (
@@ -119,9 +152,48 @@ export function labourSummary(points: LabourPoint[]): LabourSummary | null {
       employment: change("employment"),
       unemployment: change("unemployment"),
       underemployment: change("underemployment"),
+      formal: change("formal"),
+      informal: change("informal"),
     },
   };
 }
+
+/**
+ * The share of the employed in informal jobs, in percent, computed here from INDEC's two rates, which are both over the whole population: informal / (formal + informal).
+ * Both rates are rounded to one decimal, so the share is shown in whole percent.
+ */
+export function informalShare(rates: LabourRates): number | null {
+  const { formal, informal } = rates;
+
+  if (formal === null || informal === null || formal + informal <= 0)
+    return null;
+
+  return (informal / (formal + informal)) * 100;
+}
+
+/**
+ * The informal share's change against the same quarter a year earlier, in whole percentage points.
+ * It subtracts the two shares as shown (rounded to whole percent), so the change always agrees with the figures a reader can compare.
+ */
+export function informalShareChange(summary: LabourSummary): number | null {
+  const latest = informalShare(summary.latest.rates);
+  const reference = summary.reference && informalShare(summary.reference.rates);
+
+  return latest === null || reference === null
+    ? null
+    : Math.round(latest) - Math.round(reference);
+}
+
+/** INDEC's note on the quarter the formality rates start; it only concerns the formality view. */
+const FORMALITY_NOTE = /formalidad/i;
+
+/** The point's INDEC note when it concerns the rates `view` shows. */
+export const labourNoteForView = (point: LabourPoint, view: LabourView) =>
+  point.note !== null &&
+  view !== "formalidad" &&
+  FORMALITY_NOTE.test(point.note)
+    ? null
+    : point.note;
 
 /** "2.º trimestre 2026". */
 export const formatQuarter = (period: string) => {
@@ -150,5 +222,22 @@ const points = new Intl.NumberFormat("es-AR", {
 
 export const formatLabourRate = (value: number) => `${rate.format(value)}%`;
 
+const wholePercent = new Intl.NumberFormat("es-AR", {
+  maximumFractionDigits: 0,
+});
+
+/** "45%". */
+export const formatLabourShare = (value: number) =>
+  `${wholePercent.format(value)}%`;
+
 export const formatLabourChange = (value: number) =>
   `${points.format(value)} pp`;
+
+const wholePoints = new Intl.NumberFormat("es-AR", {
+  maximumFractionDigits: 0,
+  signDisplay: "exceptZero",
+});
+
+/** "+2 pp", for the informal share's change. */
+export const formatLabourShareChange = (value: number) =>
+  `${wholePoints.format(value)} pp`;

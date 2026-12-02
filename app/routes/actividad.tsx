@@ -26,7 +26,7 @@ export function meta() {
   return pageMeta({
     title: "Actividad",
     description:
-      "Estimador mensual de actividad económica (EMAE), desocupación, subocupación, empleo y actividad, base monetaria y M2 privado, con períodos y fuentes.",
+      "Estimador mensual de actividad económica (EMAE), desocupación, subocupación, empleo, actividad e informalidad laboral, base monetaria y M2 privado, con períodos y fuentes.",
     path: "/actividad",
   });
 }

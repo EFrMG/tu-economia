@@ -166,6 +166,9 @@ const SECTIONS: readonly {
       "tasa de actividad",
       "empleo",
       "trabajo",
+      "informalidad",
+      "empleo informal",
+      "empleo formal",
     ],
   },
 ];
