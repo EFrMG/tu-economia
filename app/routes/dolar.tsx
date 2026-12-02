@@ -126,25 +126,28 @@ interface MarketContentProps {
   loading?: boolean;
 }
 
-const MarketContent = ({ market, loading = false }: MarketContentProps) => {
+const MarketContent = ({ market, loading = false }: MarketContentProps) => (
+  <MarketRates
+    rates={market?.rates ?? null}
+    loading={loading}
+    title="Dólar"
+    lead="Cotizaciones del dólar, su evolución y la brecha, y las series del sector externo."
+  />
+);
+
+/** The historical chart closes the page; it reads the same deferred market data as the rates above. */
+const HistoryContent = ({ market, loading = false }: MarketContentProps) => {
   const [searchParams] = useSearchParams();
   const history = market?.history;
 
   return (
-    <MarketRates
-      rates={market?.rates ?? null}
+    <HistoricalExchangeChart
+      points={history?.historicalChart ?? []}
+      asOf={history?.historicalAsOf ?? argentinaCalendarDate(new Date())}
+      failedSeries={history?.historicalFailedSeries ?? []}
+      view={chartViewFromSearchParam(searchParams.get("view"))}
       loading={loading}
-      title="Dólar"
-      lead="Cotizaciones del dólar, su evolución y la brecha, y las series del sector externo."
-    >
-      <HistoricalExchangeChart
-        points={history?.historicalChart ?? []}
-        asOf={history?.historicalAsOf ?? argentinaCalendarDate(new Date())}
-        failedSeries={history?.historicalFailedSeries ?? []}
-        view={chartViewFromSearchParam(searchParams.get("view"))}
-        loading={loading}
-      />
-    </MarketRates>
+    />
   );
 };
 
@@ -218,6 +221,15 @@ export default function Dolar({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
+      <Suspense fallback={<HistoryContent market={null} loading />}>
+        <Await
+          resolve={loaderData.market}
+          errorElement={<HistoryContent market={null} />}
+        >
+          {(market) => <HistoryContent market={market} />}
+        </Await>
+      </Suspense>
+
       <DolarFooter />
     </div>
   );
@@ -229,6 +241,7 @@ export function HydrateFallback() {
       <MarketContent market={null} loading />
       <IndicatorGroups groups={INDICATOR_GROUPS_SHOWN} />
       <DollarInUvaSection />
+      <HistoryContent market={null} loading />
       <DolarFooter />
     </div>
   );
