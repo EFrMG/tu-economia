@@ -61,7 +61,7 @@ const NewsHeading = ({ showAll = false }: { showAll?: boolean }) => (
   <div className="mb-5 flex items-center justify-between gap-4">
     <h2
       id="news-heading"
-      className="shrink-0 border-b border-primary-500/30 pb-1 font-mono text-label-caps whitespace-nowrap text-text-200 uppercase"
+      className="font-heading text-headline-md text-text-100"
     >
       Noticias económicas
     </h2>

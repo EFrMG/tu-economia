@@ -98,7 +98,7 @@ export const MarketRates = ({
       {withGrid ? (
         <section>
           <div className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="shrink-0 border-b border-primary-500/30 pb-1 font-mono text-label-caps whitespace-nowrap text-text-200 uppercase">
+            <h2 className="font-heading text-headline-md text-text-100">
               ARS-USD
             </h2>
             {/* While stale, the quote time already dates the values shown; the line turns amber and says so instead of a separate notice. */}

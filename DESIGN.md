@@ -49,6 +49,7 @@ Typography is split between humanistic approachability and technical precision.
 - **Body:** **Inter**. The industry standard for high-legibility interface text.
 - **Data & Labels:** **JetBrains Mono**. Used for all numerical values, exchange rates, and technical metadata to ensure "scannability" and a HUD (Heads Up Display) feel.
 - **Scale:** Terminal pages use `text-headline-*`, `text-body-*`, and data label tokens. Marketing pages use `text-marketing-display`, `text-marketing-feature`, `text-marketing-section`, and `text-marketing-lead` for their larger editorial hierarchy.
+- **Section headings:** A terminal section's title is set in `font-heading text-headline-md text-text-100`, in sentence case. Mono uppercase `text-label-caps` is for labels inside a section (figure labels, table headers, eyebrows), never for the section's own title.
 - **Delivery:** The three variable Latin font faces are bundled with the app and served from its own origin; `app/css/typefaces.css` defines their font faces.
 
 The wordmark combines the Geist brand name with a geometric TE monogram. The favicon uses a filled TE variant with two terminal-corner accents so the letters remain legible at 16–32px. Its standalone SVG uses resolved values from the base, surface, outline, primary, and text palette roles. Neither mark introduces a market-direction cue.
