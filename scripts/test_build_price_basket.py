@@ -1,4 +1,4 @@
-"""Tests for the Precios archive fallback data. Run with `python3 -m unittest discover -s scripts`."""
+"""Tests for the Precios basket check and archive fallback data. Run with `python3 -m unittest discover -s scripts`."""
 
 import importlib.util
 import unittest
@@ -39,6 +39,38 @@ class ArchiveFallbackTest(unittest.TestCase):
     def test_banners_come_from_live_branches_once_each(self):
         self.assertEqual(self.fallback["banners"]["caba"], ["12-1", "15-1", "9-1", "9-2"])
         self.assertEqual(self.fallback["banners"]["ushuaia"], [])
+
+
+def basket(*categories: dict, defaults: list[str] | None = None) -> dict:
+    return {"defaults": defaults or [], "categories": list(categories)}
+
+
+def egg_group(*gtins: str) -> dict:
+    return {"id": "huevos", "kind": "group", "members": [{"gtin": gtin, "per": 1, "note": f"chain {i}"} for i, gtin in enumerate(gtins)]}
+
+
+class CheckBasketTest(unittest.TestCase):
+    def test_a_complete_basket_passes(self):
+        selection = basket({"id": "leche", "kind": "product", "gtin": "7790000000001"}, egg_group("7790000000002", "7790000000003"), defaults=["leche", "huevos"])
+
+        self.assertEqual(build.check_basket(selection, PRODUCTS), ([], []))
+
+    def test_a_missing_group_member_is_a_warning(self):
+        errors, warnings = build.check_basket(basket(egg_group("7790000000002", "7790000000009")), PRODUCTS)
+
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, ["huevos: member 7790000000009 (chain 1) is not in the archive and is left out."])
+
+    def test_a_group_with_no_member_left_is_an_error(self):
+        errors, warnings = build.check_basket(basket(egg_group("7790000000008", "7790000000009")), PRODUCTS)
+
+        self.assertEqual(errors, ["huevos: no member is in the archive."])
+        self.assertEqual(len(warnings), 2)
+
+    def test_a_missing_single_product_is_an_error(self):
+        errors, _ = build.check_basket(basket({"id": "leche", "kind": "product", "gtin": "7790000000009"}), PRODUCTS)
+
+        self.assertEqual(errors, ["leche: GTIN 7790000000009 is not in the archive."])
 
 
 if __name__ == "__main__":

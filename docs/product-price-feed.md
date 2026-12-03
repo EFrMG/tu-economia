@@ -50,13 +50,11 @@ The *Precios* tab of *Mi economía* shows what common products cost at the super
 
 The `Refresh prices` workflow (`.github/workflows/refresh-prices.yml`) runs `scripts/refresh-prices.sh` on the 3rd of every month or on demand. It commits to the branch as `github-actions[bot]` and nothing when the basket is unchanged.
 
-The workflow is on trial: in November 2026 `datos.produccion.gob.ar` answered `403 Forbidden` to GitHub-hosted runners, read then as a block on GitHub's IPs, though the host may only be unreliable at times.
-
-When a run fails, such as on a basket GTIN that left the archive or a source that refuses the runner, run the script by hand, preferably from a machine in Argentina.
+When a run fails, such as on a basket product that left the archive, finish it by hand with the commands the script prints, or rerun the script.
 
 A self-hosted runner was ruled out because the repository is public and its pull-request workflows could run on it.
 
-`scripts/refresh-prices.sh [work-directory]` (or `mise run refresh-prices -- [work-directory]`) runs `download`, `aggregate` and `build` below, then `pnpm test` and a Wrangler dry run, and lists the changed generated files. The work directory defaults to `$SEPA_WORK`, then `${TMPDIR:-/tmp}/sepa`, must be outside the repository and owned by you. When `build` fails on a GTIN that left the archive, it prints the `candidates` and `build` commands to finish by hand.
+`scripts/refresh-prices.sh [work-directory]` (or `mise run refresh-prices -- [work-directory]`) runs `download`, `aggregate` and `build` below, then `pnpm test` and a Wrangler dry run, and lists the changed generated files. The work directory defaults to `$SEPA_WORK`, then `${TMPDIR:-/tmp}/sepa`, must be outside the repository and owned by you. When `build` fails on a product that left the archive, it prints the `candidates` and `build` commands to finish by hand.
 
 The build is a standard-library Python script (3.11 or later), never run in the Worker. The archive is untrusted input: the download is accepted only over HTTPS from `datos.produccion.gob.ar` (checked after redirects, capped at 1 GB), and both ZIP levels are checked for entry count, declared size and compression ratio before anything is decompressed.
 
@@ -67,4 +65,4 @@ python3 -I scripts/build-price-basket.py candidates --work ~/sepa # optional: ~/
 python3 -I scripts/build-price-basket.py build --work ~/sepa
 ```
 
-`build` validates `scripts/price-basket.json` against the archive and fails on a GTIN that disappeared; replace it from `candidates.md`. It writes `app/lib/price-basket.generated.json` (client), `app/lib/price-basket-server.generated.json` (server only, with the `archive` fallback prices) and the search index, removing the previous one. Commit those files and run `pnpm test`.
+`build` validates `scripts/price-basket.json` against the archive and fails on a single product that disappeared, or on a group with no member left; replace it from `candidates.md`. A group member that disappeared only costs its chain the group's price, so `build` leaves it out of the generated files with a warning (an annotation on the run's summary page in GitHub Actions) and keeps it in the basket file, where it comes back once the chain lists it again; replace or remove it if it stays gone. It writes `app/lib/price-basket.generated.json` (client), `app/lib/price-basket-server.generated.json` (server only, with the `archive` fallback prices) and the search index, removing the previous one. Commit those files and run `pnpm test`.

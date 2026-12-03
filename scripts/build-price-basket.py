@@ -18,6 +18,7 @@ import gzip
 import io
 import json
 import math
+import os
 import re
 import shutil
 import statistics
@@ -733,26 +734,26 @@ def archive_fallback(products: dict, gtins: set[str], branch_lists: dict[str, li
     return {"banners": banners, "prices": prices}
 
 
-def command_build(args):
-    work = Path(args.work).expanduser()
-    data = load_aggregate(work)
-    selection = json.loads((REPO / "scripts/price-basket.json").read_text(encoding="utf-8"))
-    locations = read_locations()
-    products = data["products"]
+def check_basket(selection: dict, products: dict) -> tuple[list[str], list[str]]:
+    """Checks `scripts/price-basket.json` against the archive and returns the errors that stop the build and the warnings it prints.
 
-    if any("banners" not in per for by in products.values() for per in by.values()):
-        raise SystemExit("aggregate.json.gz predates per-banner prices; rerun the aggregate command on the archive.")
-
+    A missing single product is an error, because its replacement is chosen by hand from `candidates.md`. A missing group member is only a warning: it costs that chain its price for the group, and since it stays in the basket file, it comes back on its own once the chain lists it again. A group left with no member is an error.
+    """
     categories = selection["categories"]
     ids = {category["id"] for category in categories}
     errors = []
+    warnings = []
 
     for category in categories:
         if category["kind"] == "product" and category["gtin"] not in products:
             errors.append(f"{category['id']}: GTIN {category['gtin']} is not in the archive.")
 
         if category["kind"] == "group":
-            errors += [f"{category['id']}: member {m['gtin']} is not in the archive." for m in category["members"] if m["gtin"] not in products]
+            missing = [m for m in category["members"] if m["gtin"] not in products]
+            warnings += [f"{category['id']}: member {m['gtin']} ({m['note']}) is not in the archive and is left out." for m in missing]
+
+            if len(missing) == len(category["members"]):
+                errors.append(f"{category['id']}: no member is in the archive.")
 
         if category["kind"] == "fresh" and category["id"] not in FRESH_CATEGORIES:
             errors.append(f"{category['id']}: no FRESH_CATEGORIES pattern.")
@@ -763,8 +764,33 @@ def command_build(args):
     if len(selection["defaults"]) > MAX_FAVORITES:
         errors.append(f"{len(selection['defaults'])} defaults, more than the {MAX_FAVORITES} favorites allowed.")
 
+    return errors, warnings
+
+
+def command_build(args):
+    work = Path(args.work).expanduser()
+    data = load_aggregate(work)
+    selection = json.loads((REPO / "scripts/price-basket.json").read_text(encoding="utf-8"))
+    locations = read_locations()
+    products = data["products"]
+
+    if any("banners" not in per for by in products.values() for per in by.values()):
+        raise SystemExit("aggregate.json.gz predates per-banner prices; rerun the aggregate command on the archive.")
+
+    errors, warnings = check_basket(selection, products)
+
+    # On GitHub Actions the `::warning::` prefix puts the line on the run's summary page, where a passing run would otherwise hide it.
+    prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "warning: "
+
+    for warning in warnings:
+        print(f"{prefix}{warning}")
+
     if errors:
         raise SystemExit("\n".join(errors))
+
+    categories = selection["categories"]
+    gtins = {category["gtin"] for category in categories if category["kind"] == "product"}
+    members = {category["id"]: [m for m in category["members"] if m["gtin"] in products] for category in categories if category["kind"] == "group"}
 
     # Branches per location, and fresh prices as the median per chain banner over those branches.
     branch_lists = {}
@@ -809,7 +835,7 @@ def command_build(args):
     groups = {
         category["id"]: {
             "unit": category["unit"],
-            "members": [{"gtin": m["gtin"], "per": m["per"], "commerces": sorted(products[m["gtin"]], key=int)} for m in category["members"]],
+            "members": [{"gtin": m["gtin"], "per": m["per"], "commerces": sorted(products[m["gtin"]], key=int)} for m in members[category["id"]]],
         }
         for category in categories
         if category["kind"] == "group"
@@ -818,7 +844,7 @@ def command_build(args):
     # Search index: widely carried products, one chain fewer for basket categories, and every basket product and group member.
     product_patterns, group_patterns, _ = compile_categories()
     basket_patterns = list(product_patterns.values()) + list(group_patterns.values())
-    forced = gtins | {m["gtin"] for category in categories if category["kind"] == "group" for m in category["members"]}
+    forced = gtins | {m["gtin"] for group in members.values() for m in group}
     curated = {category["gtin"]: category["name"] for category in categories if category["kind"] == "product"}
     rows = []
 
