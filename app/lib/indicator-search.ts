@@ -94,6 +94,17 @@ const SECTIONS: readonly {
     ],
   },
   {
+    id: "trayectoria-inflacion",
+    pathname: "/precios",
+    title: "Inflación mensual esperada",
+    aliases: [
+      "inflacion esperada mes a mes",
+      "inflacion de los proximos meses",
+      "proyeccion de inflacion",
+      "trayectoria de la inflacion",
+    ],
+  },
+  {
     id: "pobreza",
     pathname: "/precios",
     title: "Pobreza e indigencia",

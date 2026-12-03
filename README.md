@@ -33,7 +33,7 @@ In Argentina the dollar is a unit of account as much as a currency, and the figu
 
 #### 2.1.1 Data Sources
 
-Exchange rates, indicators, activity data, company filings, equity quotations, lender rates, news, Boletín Oficial notices and product prices come from public APIs, feeds and archives. Each source, its cache and its fallback are listed in [docs/market-data.md](docs/market-data.md), [docs/transparency-rates.md](docs/transparency-rates.md), [docs/rss-sources.md](docs/rss-sources.md), [docs/boletin-oficial.md](docs/boletin-oficial.md) and [docs/product-price-feed.md](docs/product-price-feed.md).
+Exchange rates, indicators, activity data, company filings, equity quotations, lender rates, news, Boletín Oficial notices and product prices come from public APIs, feeds and archives. Each source, its cache and its fallback are listed in [docs/market-data.md](docs/market-data.md), [docs/transparency-rates.md](docs/transparency-rates.md), [docs/rem-expectations.md](docs/rem-expectations.md), [docs/rss-sources.md](docs/rss-sources.md), [docs/boletin-oficial.md](docs/boletin-oficial.md) and [docs/product-price-feed.md](docs/product-price-feed.md).
 
 ##### 2.1.1.1 Search Entities
 
@@ -92,7 +92,7 @@ Every route, page or endpoint, is declared in `app/routes.ts`.
 | `/`                  | Home: an overview of every section                                                                                                                                                                                                                 |
 | `/dashboard`         | Resumen: the blue rate and the quick converter, key figures linking to their pages (inflation, CBT, real wages, country risk), the news preview and, with `BOLETIN_DIGEST_ENABLED`, the Boletín Oficial card                                       |
 | `/dolar`             | Exchange rates, quotes and Blue–Oficial gap over time (`?view=quotes\|gap`, `?period=`), retail and wholesale dollar, reserves, country risk and the wholesale dollar in UVA (`?uvaYears=`)                                                        |
-| `/precios`           | Precios e ingresos: monthly, yearly and expected inflation, REM expectations against observed inflation (`?remYears=`), INDEC's canasta básica, poverty, wages and IPC by division and region, and the purchasing-power estimate                   |
+| `/precios`           | Precios e ingresos: monthly, yearly and expected inflation, REM expectations against observed inflation (`?remYears=`) and month by month, INDEC's canasta básica, poverty, wages and IPC by division and region, and purchasing power             |
 | `/actividad`         | EMAE activity, the EPH labour market (`?labourView=empleo\|formalidad`, `?labourYears=`), monetary base and private M2                                                                                                                             |
 | `/acciones`          | Argentine companies listed in the US (SEC EDGAR), a CEDEAR theoretical-price calculator and, while `EQUITIES_BYMA_ENABLED` is on, delayed BYMA quotations; panels and parameters in [docs/market-data.md](docs/market-data.md)                     |
 | `/tasas`             | Tasas y ahorro: reference rates and adjustment units, personal loans, UVA mortgages and credit cards per lender from the BCRA Régimen de Transparencia ([docs/transparency-rates.md](docs/transparency-rates.md)), deposit-vs-inflation comparison |

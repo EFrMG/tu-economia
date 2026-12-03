@@ -44,7 +44,7 @@ Rates in the Régimen de Transparencia are ceilings: the rate a lender offers ca
 
 ## Refreshing (weekly)
 
-The `Refresh rates` workflow (`.github/workflows/refresh-rates.yml`) runs the script every Monday and on demand from the Actions tab. It commits to the branch as `github-actions[bot]` only if `pnpm test` and a Wrangler dry run pass; the push deploys through Workers Builds. The build date shown on the page ("Consultado el …") changes on every run, so a successful run always commits. A failure, such as the BCRA refusing the runner or a response below the minimums, fails the run and sends an email; then run the script by hand.
+The `Refresh rates` workflow (`.github/workflows/refresh-rates.yml`) runs the script every Monday and on demand. It commits to the branch as `github-actions[bot]` only if `pnpm test` and a Wrangler dry run pass; the push deploys through Workers Builds. The build date shown on the page ("Consultado el …") changes on every run, so a successful run always commits. A failure, such as the BCRA refusing the runner or a response below the minimums, fails the run and sends an email; then run the script by hand.
 
 ```sh
 python3 -I scripts/build-transparency-rates.py

@@ -271,6 +271,19 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
               indica una inflación mayor que la esperada.
             </p>
             <p>
+              El panel de inflación mensual esperada muestra, del relevamiento
+              más reciente del REM, la mediana de la inflación mensual que los
+              analistas esperan para el mes del relevamiento y los seis
+              siguientes, junto al rango entre los percentiles 25 y 75 de las
+              respuestas. Se obtiene del libro de resultados históricos que el
+              BCRA publica en su sitio, porque la API no incluye esa serie; se
+              revisa a diario entre los días 2 y 12 de cada mes, cuando el BCRA
+              publica cada relevamiento. Al lado se presenta la inflación
+              mensual que el INDEC midió en los últimos 12 meses, de modo que
+              los primeros meses del relevamiento pueden compararse con el dato
+              observado.
+            </p>
+            <p>
               El panel del dólar medido en UVA, en la sección Dólar, divide el
               dólar mayorista de referencia (Comunicación A 3500) por el valor
               de la UVA del mismo día, ambos del BCRA. Se toma el último día

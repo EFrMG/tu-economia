@@ -1,0 +1,54 @@
+{
+  "survey": "2026-10-30",
+  "months": [
+    {
+      "month": "2026-10",
+      "median": 1.8,
+      "p25": 1.7,
+      "p75": 1.87,
+      "participants": 45
+    },
+    {
+      "month": "2026-11",
+      "median": 1.7,
+      "p25": 1.61,
+      "p75": 1.8,
+      "participants": 45
+    },
+    {
+      "month": "2026-12",
+      "median": 1.84,
+      "p25": 1.71,
+      "p75": 1.9,
+      "participants": 45
+    },
+    {
+      "month": "2027-01",
+      "median": 1.7,
+      "p25": 1.6,
+      "p75": 1.8,
+      "participants": 45
+    },
+    {
+      "month": "2027-02",
+      "median": 1.6,
+      "p25": 1.55,
+      "p75": 1.74,
+      "participants": 45
+    },
+    {
+      "month": "2027-03",
+      "median": 1.7,
+      "p25": 1.6,
+      "p75": 2.0,
+      "participants": 45
+    },
+    {
+      "month": "2027-04",
+      "median": 1.66,
+      "p25": 1.5,
+      "p75": 1.8,
+      "participants": 44
+    }
+  ]
+}

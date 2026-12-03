@@ -8,6 +8,7 @@ import {
 } from "~/components/features/IndecTables";
 import { IndicatorGroups } from "~/components/features/IndicatorCards";
 import { InflationExpectationsSection } from "~/components/features/InflationExpectationsSection";
+import { InflationPathSection } from "~/components/features/InflationPathSection";
 import { PovertySection } from "~/components/features/PovertySection";
 import {
   PurchasingPowerLoading,
@@ -25,6 +26,7 @@ import {
   getMonthlyInflationHistory,
 } from "~/lib/indicators.server";
 import { EXPECTATIONS_YEARS_PARAM } from "~/lib/inflation-expectations";
+import { getExpectedInflationPath } from "~/lib/inflation-path.server";
 import { pageMeta } from "~/lib/meta";
 import { POVERTY_UNIT_PARAM, POVERTY_YEARS_PARAM } from "~/lib/poverty";
 import { useFailedDataRetry } from "~/lib/use-failed-data-retry";
@@ -41,7 +43,7 @@ export function meta() {
   return pageMeta({
     title: "Precios e ingresos",
     description:
-      "Inflación mensual, interanual y esperada frente a la observada, canasta básica, pobreza e indigencia, salarios, inflación por rubro y región, y el poder adquisitivo de un monto.",
+      "Inflación mensual, interanual y esperada frente a la observada, la trayectoria mensual esperada por el REM, canasta básica, pobreza e indigencia, salarios, inflación por rubro y región, y el poder adquisitivo de un monto.",
     path: "/precios",
   });
 }
@@ -59,6 +61,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       poverty: Promise.resolve(null),
       inflationHistory: Promise.resolve(null),
       expectations: Promise.resolve(null),
+      inflationPath: getExpectedInflationPath(),
     };
   }
 
@@ -74,6 +77,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
     expectations: withUpstreamTimeout(10_000, () =>
       getInflationExpectations(env),
     ).catch(() => null),
+    inflationPath: getExpectedInflationPath(),
   };
 }
 
@@ -196,6 +200,27 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
+      <Suspense
+        fallback={<InflationPathSection path={loaderData.inflationPath} />}
+      >
+        <Await
+          resolve={loaderData.inflationHistory}
+          errorElement={
+            <InflationPathSection
+              path={loaderData.inflationPath}
+              observed={null}
+            />
+          }
+        >
+          {(history) => (
+            <InflationPathSection
+              path={loaderData.inflationPath}
+              observed={history}
+            />
+          )}
+        </Await>
+      </Suspense>
+
       <Suspense fallback={<IndecTables tables={BASKETS_TABLE} />}>
         <Await
           resolve={loaderData.indec}
@@ -247,6 +272,7 @@ export function HydrateFallback() {
       <PreciosHeader />
       <IndicatorGroups groups={INDICATOR_GROUPS_SHOWN} />
       <InflationExpectationsSection />
+      <InflationPathSection />
       <IndecTables tables={BASKETS_TABLE} />
       <PovertySection />
       <IndecTables tables={LATER_TABLES} />
