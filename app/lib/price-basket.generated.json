@@ -1,8 +1,8 @@
 {
   "generatedBy": "scripts/build-price-basket.py",
-  "archive": "sepa_miercoles.zip",
-  "sourceDate": "2026-12-02",
-  "searchIndex": "/precios/catalogo-2026-12-02.json",
+  "archive": "sepa_jueves.zip",
+  "sourceDate": "2026-12-03",
+  "searchIndex": "/precios/catalogo-2026-12-03.json",
   "defaults": [
     "7790742348302",
     "pan-lactal",
