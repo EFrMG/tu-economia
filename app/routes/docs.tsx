@@ -256,14 +256,14 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
               por la serie, no a la hora de publicación.
             </p>
             <p>
-              El panel de inflación esperada y observada utiliza el Relevamiento
-              de Expectativas de Mercado (REM) del BCRA. Cada mes, el BCRA
-              consulta a analistas por la inflación interanual de los próximos
-              12 meses; el panel muestra la mediana de esas respuestas y la
-              compara con la inflación interanual que el INDEC midió para el mes
-              al que se refería el pronóstico: el relevamiento de octubre de
-              2026, por ejemplo, se compara con la inflación de octubre de 2027.
-              Por eso la línea esperada continúa 12 meses más allá de la última
+              La sección de inflación esperada utiliza el Relevamiento de
+              Expectativas de Mercado (REM) del BCRA. Cada mes, el BCRA consulta
+              a analistas por la inflación interanual de los próximos 12 meses;
+              el panel muestra la mediana de esas respuestas y la compara con la
+              inflación interanual que el INDEC midió para el mes al que se
+              refería el pronóstico: el relevamiento de octubre de 2026, por
+              ejemplo, se compara con la inflación de octubre de 2027. Por eso
+              la línea esperada continúa 12 meses más allá de la última
               inflación publicada; esos pronósticos todavía no pueden
               contrastarse. La serie comienza con el relevamiento de junio de
               2016, desde el que el BCRA publica el REM con su forma actual. La
@@ -271,8 +271,8 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
               indica una inflación mayor que la esperada.
             </p>
             <p>
-              El panel de inflación mensual esperada muestra, del relevamiento
-              más reciente del REM, la mediana de la inflación mensual que los
+              La vista mensual de esa sección muestra, del relevamiento más
+              reciente del REM, la mediana de la inflación mensual que los
               analistas esperan para el mes del relevamiento y los seis
               siguientes, junto al rango entre los percentiles 25 y 75 de las
               respuestas. Se obtiene del libro de resultados históricos que el

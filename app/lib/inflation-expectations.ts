@@ -8,6 +8,15 @@ export const EXPECTATIONS_RECENT_YEARS = 4;
 
 export const EXPECTATIONS_YEARS_PARAM = "remYears";
 
+export const EXPECTATIONS_VIEW_PARAM = "view";
+
+/** `yearly` compares each 12-month forecast with what happened; `monthly` draws the latest survey's month-by-month path. */
+export type ExpectationsView = "yearly" | "monthly";
+
+export const expectationsViewFromParam = (
+  value: string | null,
+): ExpectationsView => (value === "monthly" ? "monthly" : "yearly");
+
 export interface ExpectationPoint {
   /** `YYYY-MM`, the month the forecast is about. */
   month: string;

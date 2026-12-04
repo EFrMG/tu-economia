@@ -5,6 +5,7 @@ import {
   buildInflationExpectations,
   expectationPointsForYears,
   expectationsSummary,
+  expectationsViewFromParam,
   expectationYearsFromParam,
 } from "./inflation-expectations";
 
@@ -71,6 +72,13 @@ describe("inflation expectations", () => {
       forecast: null,
       comparison: null,
     });
+  });
+
+  it("opens the monthly path only when asked, and the year-on-year comparison otherwise", () => {
+    expect(expectationsViewFromParam("monthly")).toBe("monthly");
+    expect(expectationsViewFromParam("yearly")).toBe("yearly");
+    expect(expectationsViewFromParam("other")).toBe("yearly");
+    expect(expectationsViewFromParam(null)).toBe("yearly");
   });
 
   it("reads only the documented range and slices whole years", () => {

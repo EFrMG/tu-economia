@@ -94,8 +94,9 @@ const SECTIONS: readonly {
     ],
   },
   {
-    id: "trayectoria-inflacion",
+    id: "expectativas-inflacion",
     pathname: "/precios",
+    searchParams: { view: "monthly" },
     title: "Inflación mensual esperada",
     aliases: [
       "inflacion esperada mes a mes",

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
 import { Acronym } from "~/components/ui/Acronym";
+import { Button } from "~/components/ui/Button";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
 import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
 import {
@@ -16,14 +17,17 @@ import {
   UnavailableFigureLine,
   UnavailableNotice,
 } from "~/components/ui/UnavailableNotice";
+import type { IndicatorPoint } from "~/lib/indicators";
 import {
   EXPECTATIONS_RECENT_YEARS,
+  EXPECTATIONS_VIEW_PARAM,
   EXPECTATIONS_YEARS_PARAM,
   FORECAST_HORIZON_MONTHS,
   addMonths,
   expectationPointsForYears,
   expectationYearsFromParam,
   expectationsSummary,
+  expectationsViewFromParam,
   formatExpectationDifference,
   formatExpectationMonth,
   formatExpectationRate,
@@ -31,12 +35,19 @@ import {
   type ExpectationPoint,
   type InflationExpectations,
 } from "~/lib/inflation-expectations";
+import {
+  buildInflationPathPoints,
+  formatSurveyDate,
+  participantRange,
+  type ExpectedInflationPath,
+  type InflationPathPoint,
+} from "~/lib/inflation-path";
 import { useAnchorHighlight } from "~/lib/use-anchor-highlight";
 
 const REM_URL =
   "https://www.bcra.gob.ar/relevamiento-expectativas-mercado-rem/";
 
-const SERIES: readonly HistorySeries[] = [
+const seriesFor = (expectedLabel: string): readonly HistorySeries[] => [
   {
     key: "actual",
     label: "Observada",
@@ -45,11 +56,16 @@ const SERIES: readonly HistorySeries[] = [
   },
   {
     key: "expected",
-    label: "Esperada 12 meses antes",
+    label: expectedLabel,
     stroke: "var(--color-text-200)",
     textClassName: "text-text-200",
   },
 ];
+
+const SERIES: Record<"yearly" | "monthly", readonly HistorySeries[]> = {
+  yearly: seriesFor("Esperada 12 meses antes"),
+  monthly: seriesFor("Esperada (mediana del REM)"),
+};
 
 const RANGES = [
   { years: null, label: "Serie completa" },
@@ -70,11 +86,36 @@ const differenceColor = (value: number) =>
 const surveyMonth = (month: string) =>
   formatExpectationMonth(addMonths(month, -FORECAST_HORIZON_MONTHS));
 
-const chartPoints = (points: ExpectationPoint[]) =>
+const yearlyChartPoints = (points: ExpectationPoint[]) =>
   points.map((point): HistoryPoint => ({
     x: point.month,
     values: { actual: point.actual, expected: point.expected },
   }));
+
+/** A forecast month not yet measured lists the middle half of the answers under its median; the chart draws it with a hollow dot. */
+const monthlyChartPoints = (points: InflationPathPoint[]) =>
+  points.map((point): HistoryPoint => ({
+    x: point.month,
+    values: { actual: point.actual, expected: point.expected },
+    remarks: point.quartiles
+      ? [
+          `Percentiles 25–75: ${formatExpectationRate(point.quartiles.p25)} a ${formatExpectationRate(point.quartiles.p75)}`,
+        ]
+      : undefined,
+  }));
+
+const surveyLine = (path: ExpectedInflationPath) => {
+  const range = participantRange(path);
+
+  const participants =
+    range === null
+      ? ""
+      : range.min === range.max
+        ? ` · ${range.max} participantes`
+        : ` · entre ${range.min} y ${range.max} participantes`;
+
+  return `Relevamiento del ${formatSurveyDate(path.survey)}${participants}`;
+};
 
 interface TileProps {
   label: string;
@@ -113,10 +154,16 @@ const Tile = ({ label, value, detail, note }: TileProps) => (
 interface InflationExpectationsSectionProps {
   /** `undefined` while loading, `null` when the series could not be read. */
   data?: InflationExpectations | null;
+  /** The latest survey's month-by-month path, built ahead of time; `undefined` only while the page hydrates. */
+  path?: ExpectedInflationPath;
+  /** INDEC's monthly inflation: `undefined` while loading, `null` when it could not be read. */
+  observed?: IndicatorPoint[] | null;
 }
 
 const InflationExpectationsSection = ({
   data,
+  path,
+  observed,
 }: InflationExpectationsSectionProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -124,10 +171,23 @@ const InflationExpectationsSection = ({
     searchParams.get(EXPECTATIONS_YEARS_PARAM),
   );
 
-  const loading = data === undefined;
+  const view = expectationsViewFromParam(
+    searchParams.get(EXPECTATIONS_VIEW_PARAM),
+  );
+
+  const monthly = view === "monthly";
+
+  const loading = monthly
+    ? path === undefined || observed === undefined
+    : data === undefined;
+
   const points = data?.points ?? [];
   const { forecast, comparison } = expectationsSummary(points);
   const visible = expectationPointsForYears(points, years);
+
+  const monthlyPoints = path
+    ? buildInflationPathPoints(path, observed ?? [])
+    : [];
 
   const selectYears = (value: number | null) => {
     const next = new URLSearchParams(searchParams);
@@ -138,15 +198,26 @@ const InflationExpectationsSection = ({
     setSearchParams(next, { preventScrollReset: true });
   };
 
-  const rangeToggle = (
+  // The button names the view it switches to, as the dollar's historical chart does; the chart's period stays in its legend.
+  const otherView = new URLSearchParams(searchParams);
+
+  if (monthly) otherView.delete(EXPECTATIONS_VIEW_PARAM);
+  else otherView.set(EXPECTATIONS_VIEW_PARAM, "monthly");
+
+  const controls = monthly ? undefined : (
     <Segmented
       label="Período del gráfico"
-      options={RANGES.map(({ years: value, label }) => ({ value, label }))}
+      options={RANGES.map(({ years: value, label }) => ({
+        value,
+        label,
+      }))}
       selected={years}
       disabled={!data}
       onSelect={selectYears}
     />
   );
+
+  const series = SERIES[view];
 
   // Search opens at the heading; the bordered section around it carries the highlight.
   const borderClassName = useAnchorHighlight("expectativas-inflacion");
@@ -157,68 +228,95 @@ const InflationExpectationsSection = ({
       aria-labelledby="expectativas-inflacion"
       aria-busy={loading || undefined}
     >
-      <div className="stack-2">
-        <p className="font-mono text-label-caps text-text-200 uppercase">
-          <Acronym term="REM" /> · BCRA
-        </p>
-        <h2
-          id="expectativas-inflacion"
-          className="font-heading text-headline-md text-text-100"
+      <div className="flex items-start justify-between gap-4">
+        <div className="stack-2">
+          <p className="font-mono text-label-caps text-text-200 uppercase">
+            <Acronym term="REM" /> · BCRA
+          </p>
+          <h2
+            id="expectativas-inflacion"
+            className="font-heading text-headline-md text-text-100"
+          >
+            Inflación esperada
+          </h2>
+          <p className="max-w-2xl text-body-sm text-text-300">
+            {monthly
+              ? "La inflación que los analistas esperan para cada uno de los próximos meses, según la mediana del último relevamiento, junto a la que midió el INDEC. Cada mes pendiente indica además el rango entre los percentiles 25 y 75 de las respuestas."
+              : "La inflación interanual que los analistas esperaban para cada mes, frente a la que midió el INDEC."}
+          </p>
+        </div>
+
+        <Button
+          href={`?${otherView}`}
+          preventScrollReset
+          variant="outline"
+          size="sm"
+          className="shrink-0"
         >
-          Inflación esperada y observada
-        </h2>
-        <p className="max-w-2xl text-body-sm text-text-300">
-          La inflación interanual que los analistas esperaban para cada mes,
-          frente a la que midió el INDEC.
-        </p>
+          {monthly ? "Interanual" : "Mensual"}
+        </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Tile
-          label="Esperada a 12 meses"
-          value={loading ? undefined : (forecast?.value ?? null)}
-          detail={
-            forecast
-              ? `Interanual a ${formatExpectationMonth(forecast.month)}`
-              : ""
-          }
-          note={
-            forecast ? `Relevamiento de ${surveyMonth(forecast.month)}` : ""
-          }
-        />
-        <Tile
-          label="Observada frente a la esperada"
-          value={loading ? undefined : (comparison?.actual ?? null)}
-          detail={
-            comparison
-              ? `${formatExpectationMonth(comparison.month)} · esperada ${formatExpectationRate(comparison.expected)}`
-              : ""
-          }
-          note={
-            comparison ? (
-              <>
-                <span className={differenceColor(comparison.difference)}>
-                  {formatExpectationDifference(comparison.difference)}
-                </span>{" "}
-                frente a lo esperado
-              </>
-            ) : (
-              ""
-            )
-          }
-        />
-      </div>
+      {monthly ? null : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Tile
+            label="Esperada a 12 meses"
+            value={loading ? undefined : (forecast?.value ?? null)}
+            detail={
+              forecast
+                ? `Interanual a ${formatExpectationMonth(forecast.month)}`
+                : ""
+            }
+            note={
+              forecast ? `Relevamiento de ${surveyMonth(forecast.month)}` : ""
+            }
+          />
+          <Tile
+            label="Observada frente a la esperada"
+            value={loading ? undefined : (comparison?.actual ?? null)}
+            detail={
+              comparison
+                ? `${formatExpectationMonth(comparison.month)} · esperada ${formatExpectationRate(comparison.expected)}`
+                : ""
+            }
+            note={
+              comparison ? (
+                <>
+                  <span className={differenceColor(comparison.difference)}>
+                    {formatExpectationDifference(comparison.difference)}
+                  </span>{" "}
+                  frente a lo esperado
+                </>
+              ) : (
+                ""
+              )
+            }
+          />
+        </div>
+      )}
 
       <div>
         {loading ? (
           <>
-            <HistoryLegend series={SERIES} controls={rangeToggle} />
+            <HistoryLegend series={series} controls={controls} />
             <ChartSkeleton lines={2} />
           </>
+        ) : monthly ? (
+          <HistoryChart
+            points={monthlyChartPoints(monthlyPoints)}
+            series={series}
+            formatValue={formatExpectationRate}
+            formatX={formatExpectationMonth}
+            formatTick={formatExpectationTick}
+            caption="Inflación mensual observada y esperada por el REM, por mes"
+            xHeader="Mes"
+            fromZero
+            controls={controls}
+          />
         ) : visible.length > 0 ? (
           <HistoryChart
-            points={chartPoints(visible)}
-            series={SERIES}
+            points={yearlyChartPoints(visible)}
+            series={series}
             formatValue={formatExpectationRate}
             formatAxis={(value) => `${value}%`}
             formatX={formatExpectationMonth}
@@ -226,12 +324,12 @@ const InflationExpectationsSection = ({
             caption="Inflación interanual esperada 12 meses antes y observada, por mes"
             xHeader="Mes"
             fromZero
-            controls={rangeToggle}
+            controls={controls}
           />
         ) : (
           <>
             {/* The legend's line stays, so the notice takes the plot's place and nothing below moves. */}
-            <HistoryLegend series={SERIES} controls={rangeToggle} muted />
+            <HistoryLegend series={series} controls={controls} muted />
             <div className="flex h-64 w-full items-center justify-center px-4">
               <UnavailableNotice>
                 No fue posible consultar las expectativas de inflación del BCRA
@@ -242,12 +340,19 @@ const InflationExpectationsSection = ({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
+        {monthly ? (
+          path ? (
+            <span>{surveyLine(path)}</span>
+          ) : (
+            <Skeleton className="h-3 w-72" />
+          )
+        ) : null}
         <a
           href={REM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline"
+          className="ml-auto w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline"
         >
           Ver el relevamiento en el BCRA
           <ExternalLinkIcon />

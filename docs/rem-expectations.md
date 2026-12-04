@@ -1,6 +1,6 @@
 # Expected monthly inflation (REM)
 
-`/precios` shows, under the expected-against-observed comparison, the month-by-month inflation path that the latest Relevamiento de Expectativas de Mercado (REM) expects (`#trayectoria-inflacion`): a chart of the last 12 months of measured inflation followed by the survey's median.
+`/precios` shows the month-by-month inflation path that the latest Relevamiento de Expectativas de Mercado (REM) expects as the "Mensual" view of its "Inflación esperada" section (`#expectativas-inflacion`, `?view=monthly`; the "Interanual" view is the expected-against-observed comparison in [market-data.md](market-data.md)): a chart of the last 12 months of measured inflation followed by the survey's median.
 
 Each forecast month INDEC has not published yet lists the 25th to 75th percentile range in its tooltip and the chart's screen-reader table, and is drawn with a hollow dot; a measured month shows the observed value instead of the range.
 

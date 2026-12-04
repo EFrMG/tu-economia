@@ -8,7 +8,6 @@ import {
 } from "~/components/features/IndecTables";
 import { IndicatorGroups } from "~/components/features/IndicatorCards";
 import { InflationExpectationsSection } from "~/components/features/InflationExpectationsSection";
-import { InflationPathSection } from "~/components/features/InflationPathSection";
 import { PovertySection } from "~/components/features/PovertySection";
 import {
   PurchasingPowerLoading,
@@ -25,7 +24,10 @@ import {
   getInflationExpectations,
   getMonthlyInflationHistory,
 } from "~/lib/indicators.server";
-import { EXPECTATIONS_YEARS_PARAM } from "~/lib/inflation-expectations";
+import {
+  EXPECTATIONS_VIEW_PARAM,
+  EXPECTATIONS_YEARS_PARAM,
+} from "~/lib/inflation-expectations";
 import { getExpectedInflationPath } from "~/lib/inflation-path.server";
 import { pageMeta } from "~/lib/meta";
 import { POVERTY_UNIT_PARAM, POVERTY_YEARS_PARAM } from "~/lib/poverty";
@@ -35,15 +37,16 @@ import { workerEnvContext } from "~/lib/worker-context";
 
 const INDICATOR_GROUPS_SHOWN = ["prices"] as const;
 
-/** The poverty chart sits between the canasta, which holds the poverty and indigence lines, and the rest of the INDEC tables. */
+/** The canasta, which holds the poverty and indigence lines, follows the poverty chart; the purchasing power calculator sits between the wages and the inflation breakdown it draws on. */
 const BASKETS_TABLE: readonly IndecTable[] = ["baskets"];
-const LATER_TABLES: readonly IndecTable[] = ["wages", "prices"];
+const WAGES_TABLE: readonly IndecTable[] = ["wages"];
+const PRICES_TABLE: readonly IndecTable[] = ["prices"];
 
 export function meta() {
   return pageMeta({
     title: "Precios e ingresos",
     description:
-      "Inflación mensual, interanual y esperada frente a la observada, la trayectoria mensual esperada por el REM, canasta básica, pobreza e indigencia, salarios, inflación por rubro y región, y el poder adquisitivo de un monto.",
+      "Inflación mensual, interanual y esperada frente a la observada, la trayectoria mensual que espera el REM, canasta básica, pobreza e indigencia, salarios, inflación por rubro y región, y el poder adquisitivo de un monto.",
     path: "/precios",
   });
 }
@@ -104,6 +107,7 @@ export function shouldRevalidate({
     POVERTY_UNIT_PARAM,
     POVERTY_YEARS_PARAM,
     EXPECTATIONS_YEARS_PARAM,
+    EXPECTATIONS_VIEW_PARAM,
   ]) {
     current.delete(key);
     next.delete(key);
@@ -189,35 +193,12 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
-      <Suspense fallback={<InflationExpectationsSection />}>
+      <Suspense fallback={<PovertySection />}>
         <Await
-          resolve={loaderData.expectations}
-          errorElement={<InflationExpectationsSection data={null} />}
+          resolve={loaderData.poverty}
+          errorElement={<PovertySection data={null} />}
         >
-          {(expectations) => (
-            <InflationExpectationsSection data={expectations} />
-          )}
-        </Await>
-      </Suspense>
-
-      <Suspense
-        fallback={<InflationPathSection path={loaderData.inflationPath} />}
-      >
-        <Await
-          resolve={loaderData.inflationHistory}
-          errorElement={
-            <InflationPathSection
-              path={loaderData.inflationPath}
-              observed={null}
-            />
-          }
-        >
-          {(history) => (
-            <InflationPathSection
-              path={loaderData.inflationPath}
-              observed={history}
-            />
-          )}
+          {(poverty) => <PovertySection data={poverty} />}
         </Await>
       </Suspense>
 
@@ -232,23 +213,14 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
-      <Suspense fallback={<PovertySection />}>
-        <Await
-          resolve={loaderData.poverty}
-          errorElement={<PovertySection data={null} />}
-        >
-          {(poverty) => <PovertySection data={poverty} />}
-        </Await>
-      </Suspense>
-
-      <Suspense fallback={<IndecTables tables={LATER_TABLES} />}>
+      <Suspense fallback={<IndecTables tables={WAGES_TABLE} />}>
         <Await
           resolve={loaderData.indec}
           errorElement={
-            <IndecTables data={UNAVAILABLE_INDEC_DATA} tables={LATER_TABLES} />
+            <IndecTables data={UNAVAILABLE_INDEC_DATA} tables={WAGES_TABLE} />
           }
         >
-          {(indec) => <IndecTables data={indec} tables={LATER_TABLES} />}
+          {(indec) => <IndecTables data={indec} tables={WAGES_TABLE} />}
         </Await>
       </Suspense>
 
@@ -258,6 +230,64 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
           errorElement={<PurchasingPowerSection history={null} />}
         >
           {(history) => <PurchasingPowerSection history={history} />}
+        </Await>
+      </Suspense>
+
+      <Suspense fallback={<IndecTables tables={PRICES_TABLE} />}>
+        <Await
+          resolve={loaderData.indec}
+          errorElement={
+            <IndecTables data={UNAVAILABLE_INDEC_DATA} tables={PRICES_TABLE} />
+          }
+        >
+          {(indec) => <IndecTables data={indec} tables={PRICES_TABLE} />}
+        </Await>
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <InflationExpectationsSection path={loaderData.inflationPath} />
+        }
+      >
+        <Await
+          resolve={loaderData.expectations}
+          errorElement={
+            <InflationExpectationsSection
+              data={null}
+              path={loaderData.inflationPath}
+              observed={null}
+            />
+          }
+        >
+          {(expectations) => (
+            <Suspense
+              fallback={
+                <InflationExpectationsSection
+                  data={expectations}
+                  path={loaderData.inflationPath}
+                />
+              }
+            >
+              <Await
+                resolve={loaderData.inflationHistory}
+                errorElement={
+                  <InflationExpectationsSection
+                    data={expectations}
+                    path={loaderData.inflationPath}
+                    observed={null}
+                  />
+                }
+              >
+                {(history) => (
+                  <InflationExpectationsSection
+                    data={expectations}
+                    path={loaderData.inflationPath}
+                    observed={history}
+                  />
+                )}
+              </Await>
+            </Suspense>
+          )}
         </Await>
       </Suspense>
 
@@ -271,12 +301,12 @@ export function HydrateFallback() {
     <div className="stack-10">
       <PreciosHeader />
       <IndicatorGroups groups={INDICATOR_GROUPS_SHOWN} />
-      <InflationExpectationsSection />
-      <InflationPathSection />
-      <IndecTables tables={BASKETS_TABLE} />
       <PovertySection />
-      <IndecTables tables={LATER_TABLES} />
+      <IndecTables tables={BASKETS_TABLE} />
+      <IndecTables tables={WAGES_TABLE} />
       <PurchasingPowerLoading />
+      <IndecTables tables={PRICES_TABLE} />
+      <InflationExpectationsSection />
       <PreciosFooter />
     </div>
   );
