@@ -9,6 +9,7 @@ import { FinancePricesTab } from "~/components/features/FinancePricesTab";
 import { FinanceUserTab } from "~/components/features/FinanceUserTab";
 import { SubscriptionOffer } from "~/components/features/SubscriptionOffer";
 import { Button } from "~/components/ui/Button";
+import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
 import { withUnavailablePreview } from "~/lib/data-preview";
 import type { AccountState } from "~/lib/finance-access";
 import {
@@ -47,8 +48,7 @@ export const FinanceTabs = ({
       aria-label="Secciones de Mi economía"
       className="border-b border-base-700"
     >
-      {/* Horizontal scrolling forces an overflow box on both axes, so the vertical one is clipped explicitly. */}
-      <div className="flex overflow-x-auto overflow-y-hidden">
+      <HorizontalScroll fade="base" className="flex overflow-y-hidden">
         {FINANCE_TABS.map((item) => (
           <Link
             key={item.id}
@@ -60,7 +60,7 @@ export const FinanceTabs = ({
             {item.label}
           </Link>
         ))}
-      </div>
+      </HorizontalScroll>
     </nav>
   );
 };

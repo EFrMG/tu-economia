@@ -11,6 +11,7 @@ import {
   EconomicNewsSection,
   NewsLoading,
 } from "~/components/features/EconomicNews";
+import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
 import {
   NEWS_PANELS,
   editionParam,
@@ -84,8 +85,7 @@ const tabClassName =
 /** The `?panel=` switch, the same treatment as the Tasas panels. */
 const NewsPanelSwitch = ({ active }: { active: NewsPanelId }) => (
   <nav aria-label="Secciones de Noticias" className="border-b border-base-700">
-    {/* Horizontal scrolling forces an overflow box on both axes, so the vertical one is clipped explicitly. */}
-    <div className="flex overflow-x-auto overflow-y-hidden">
+    <HorizontalScroll fade="base" className="flex overflow-y-hidden">
       {NEWS_PANELS.map((item) => (
         <Link
           key={item.id}
@@ -97,7 +97,7 @@ const NewsPanelSwitch = ({ active }: { active: NewsPanelId }) => (
           {item.label}
         </Link>
       ))}
-    </div>
+    </HorizontalScroll>
   </nav>
 );
 

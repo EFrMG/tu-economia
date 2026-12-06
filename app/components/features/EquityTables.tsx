@@ -5,6 +5,7 @@ import { StaleNotice } from "~/components/features/EquityMarketStrip";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { TrendIndicator } from "~/components/ui/TrendIndicator";
 import { UnavailableNotice } from "~/components/ui/UnavailableNotice";
+import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
 import {
   CEDEAR_ROW_LIMIT,
   LEADER_SKELETON_ROWS,
@@ -50,8 +51,7 @@ export const EquityPanelSwitch = ({ bymaEnabled }: EquityPanelSwitchProps) => {
 
   return (
     <nav aria-label="Paneles de Acciones" className="border-b border-base-700">
-      {/* Horizontal scrolling forces an overflow box on both axes, so the vertical one is clipped explicitly. */}
-      <div className="flex overflow-x-auto overflow-y-hidden">
+      <HorizontalScroll fade="base" className="flex overflow-y-hidden">
         {panels.map((item) => (
           <Link
             key={item.id}
@@ -63,7 +63,7 @@ export const EquityPanelSwitch = ({ bymaEnabled }: EquityPanelSwitchProps) => {
             {item.label}
           </Link>
         ))}
-      </div>
+      </HorizontalScroll>
     </nav>
   );
 };
@@ -198,12 +198,16 @@ export const TableFrame = ({
 
       {notices}
 
-      {/* Focusable so keyboard users can scroll the columns that do not fit; the caption names the region. */}
-      <div
+      {/* Focusable so keyboard users can scroll the columns that do not fit; the caption names the region. The border sits on the frame, so the fade stays inside it. */}
+      <HorizontalScroll
+        fade="surface"
         role="region"
         aria-labelledby={`${id}-caption`}
         tabIndex={0}
-        className={`min-w-0 overflow-x-auto border bg-surface-950 motion-safe:transition-colors ${borderClassName} ${scrollable ? "max-h-128 overflow-y-auto" : "overflow-y-hidden"}`}
+        frameClassName={`border bg-surface-950 motion-safe:transition-colors ${borderClassName}`}
+        className={
+          scrollable ? "max-h-128 overflow-y-auto" : "overflow-y-hidden"
+        }
       >
         <table className="w-full min-w-max border-collapse">
           <caption id={`${id}-caption`} className="sr-only">
@@ -212,7 +216,7 @@ export const TableFrame = ({
           {head}
           <tbody>{body}</tbody>
         </table>
-      </div>
+      </HorizontalScroll>
 
       {notes ? (
         <div className="stack-2 text-body-sm text-text-400">{notes}</div>
