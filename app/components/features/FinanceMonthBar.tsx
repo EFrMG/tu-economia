@@ -97,7 +97,7 @@ export const FinanceMonthBar = ({
             <MdChevronLeft aria-hidden="true" />
           </Link>
           <span className="stack-2 min-w-32 text-center">
-            <span className="block font-mono text-data-label text-text-100 capitalize">
+            <span className="block font-mono text-data-label text-text-100 first-letter:uppercase">
               {monthLabel(month)}
             </span>
             {month === currentMonth ? null : (

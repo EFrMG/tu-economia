@@ -157,8 +157,8 @@ const TopBar = ({
             onFocus={() => setOpen(true)}
             onBlur={() => window.setTimeout(() => setOpen(false), 120)}
             onKeyDown={onSearchKeyDown}
-            placeholder="Buscar cotización..."
-            aria-label="Buscar cotización"
+            placeholder="Buscar…"
+            aria-label="Buscar en Tu Economía"
             role="combobox"
             aria-autocomplete="list"
             aria-expanded={open && results.length > 0}

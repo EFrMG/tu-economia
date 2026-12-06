@@ -61,19 +61,16 @@ interface ActivityTileProps {
   /** `undefined` while loading, `null` when unavailable. */
   value: number | null | undefined;
   period: ReactNode;
-  /** The third line, such as the next release; reserved when empty. */
-  note?: ReactNode;
 }
 
-/** The same three lines under the label in every state, so the panel never moves. */
-const ActivityTile = ({ label, value, period, note }: ActivityTileProps) => (
+/** The same two lines under the label in every state, so the panel never moves. */
+const ActivityTile = ({ label, value, period }: ActivityTileProps) => (
   <div className="stack-2 border border-base-700 bg-base-900/75 p-4">
     <p className="font-mono text-label-caps text-text-200 uppercase">{label}</p>
     {value === undefined ? (
       <>
         <Skeleton className="mx-auto h-lh w-28 text-data-display" />
         <Skeleton className="mx-auto h-lh w-40 text-data-label" />
-        <Skeleton className="mx-auto h-lh w-36 text-data-label" />
       </>
     ) : (
       <>
@@ -84,9 +81,6 @@ const ActivityTile = ({ label, value, period, note }: ActivityTileProps) => (
         </p>
         <p className="text-center font-mono text-data-label text-text-400">
           {value === null ? <UnavailableFigureLine /> : period}
-        </p>
-        <p className="min-h-lh text-center font-mono text-data-label text-text-400">
-          {note}
         </p>
       </>
     )}
@@ -126,10 +120,6 @@ const EconomicActivitySection = ({
 
   const period = latest ? `Período: ${formatActivityMonth(latest.date)}` : null;
 
-  const releaseNote = release
-    ? `Próxima publicación: ${formatReleaseDate(release.releaseDate)}`
-    : null;
-
   return (
     <section
       className={`stack-6 border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
@@ -157,7 +147,6 @@ const EconomicActivitySection = ({
           label="Variación interanual · serie original"
           value={loading ? undefined : (latest?.yearOverYear ?? null)}
           period={period}
-          note={releaseNote}
         />
         <ActivityTile
           label="Variación mensual · desestacionalizada"
@@ -215,25 +204,32 @@ const EconomicActivitySection = ({
         )}
       </div>
 
-      <div className="flex flex-wrap justify-end gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
-        <a
-          href={ACTIVITY_METHOD_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline"
-        >
-          Ver metodología del EMAE
-          <ExternalLinkIcon />
-        </a>
-        <a
-          href={ACTIVITY_CSV_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline"
-        >
-          Descargar serie publicada
-          <ExternalLinkIcon />
-        </a>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
+        <span>
+          {release
+            ? `Próxima publicación: ${formatReleaseDate(release.releaseDate)}`
+            : ""}
+        </span>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <a
+            href={ACTIVITY_METHOD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline"
+          >
+            Ver metodología del EMAE
+            <ExternalLinkIcon />
+          </a>
+          <a
+            href={ACTIVITY_CSV_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline"
+          >
+            Descargar serie publicada
+            <ExternalLinkIcon />
+          </a>
+        </div>
       </div>
     </section>
   );

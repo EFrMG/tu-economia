@@ -79,7 +79,7 @@ describe("dollar in UVA", () => {
 
   it("formats the ratio and the signed difference in Spanish", () => {
     expect(formatDollarUvaRatio(0.7234)).toBe("0,72 UVA");
-    expect(formatDollarUvaDifference(-12.34)).toBe("-12,3 %");
-    expect(formatDollarUvaDifference(5)).toBe("+5,0 %");
+    expect(formatDollarUvaDifference(-12.34)).toBe("-12,3%");
+    expect(formatDollarUvaDifference(5)).toBe("+5,0%");
   });
 });

@@ -4,7 +4,7 @@ import { useFetcher } from "react-router";
 import { money } from "~/components/features/FinanceFields";
 import { Button } from "~/components/ui/Button";
 import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
-import { MdAdd, MdCheck } from "react-icons/md";
+import { MdAdd, MdCheck, MdClose } from "react-icons/md";
 import { fieldFocusClassName } from "~/components/ui/input-styles";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { UnavailableStatus } from "~/components/ui/UnavailableNotice";
@@ -153,9 +153,9 @@ const PriceRow = ({
           type="button"
           onClick={onRemove}
           aria-label={`Quitar ${product.name}`}
-          className="flex size-10 shrink-0 items-center justify-center font-mono text-body-lg text-text-400 focus-visible:outline-none hocus:bg-surface-900/80 hocus:text-text-100"
+          className="flex size-10 shrink-0 items-center justify-center text-body-lg text-text-400 focus-visible:outline-none hocus:bg-surface-900/80 hocus:text-text-100"
         >
-          <span aria-hidden="true">✕</span>
+          <MdClose aria-hidden="true" />
         </button>
       </div>
     </div>
