@@ -18,11 +18,13 @@ import {
 import { Button } from "~/components/ui/Button";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
+import { Collapse } from "~/components/ui/Collapse";
 import {
   HistoryChart,
   HistoryLegend,
   type HistorySeries,
 } from "~/components/ui/HistoryChart";
+import { ReservedWidth } from "~/components/ui/ReservedWidth";
 import { Segmented } from "~/components/ui/Segmented";
 import { useAnchorHighlight } from "~/lib/use-anchor-highlight";
 
@@ -145,7 +147,7 @@ const GapSummaryBlock = ({
   const change = summary?.change ?? null;
 
   return (
-    <div className="mb-5 grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 pb-5 sm:grid-cols-2">
       <GapTile
         label="Última brecha del período"
         value={
@@ -304,21 +306,29 @@ const HistoricalExchangeChart = ({
           </p>
         </div>
 
-        {/* Names the view it switches to. */}
-        <Button
-          href={`?view=${view === "gap" ? "quotes" : "gap"}&period=${period}`}
-          preventScrollReset
-          variant="outline"
-          size="sm"
-          className="shrink-0"
+        {/* Names the view it switches to; both labels keep one width, so the title beside them wraps alike in either view. */}
+        <ReservedWidth
+          alternatives={[
+            <Button key="other" variant="outline" size="sm" tabIndex={-1}>
+              {view === "gap" ? "Brecha" : "Evolución"}
+            </Button>,
+          ]}
         >
-          {view === "gap" ? "Evolución" : "Brecha"}
-        </Button>
+          <Button
+            href={`?view=${view === "gap" ? "quotes" : "gap"}&period=${period}`}
+            preventScrollReset
+            variant="outline"
+            size="sm"
+          >
+            {view === "gap" ? "Evolución" : "Brecha"}
+          </Button>
+        </ReservedWidth>
       </div>
 
-      {view === "gap" ? (
+      {/* The gap figures grow in and out with the view, so the chart and the page below glide instead of jumping. */}
+      <Collapse open={view === "gap"}>
         <GapSummaryBlock summary={gapSummary} loading={loading} />
-      ) : null}
+      </Collapse>
 
       {loading ? (
         <>

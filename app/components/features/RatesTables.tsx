@@ -17,6 +17,7 @@ import { Button } from "~/components/ui/Button";
 import { Checkbox } from "~/components/ui/Checkbox";
 import { fieldFocusClassName } from "~/components/ui/input-styles";
 import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
+import { ReservedWidth } from "~/components/ui/ReservedWidth";
 import {
   CARD_SEGMENTS,
   COMPARE_PARAM,
@@ -380,13 +381,7 @@ const CompareControl = ({
   const shown = new Set(data.rows.map((row) => row.best.entityCode));
 
   return (
-    // An invisible "Mostrar todas" sets the width and "Filtrar" sits at its right end, so the space between the two labels falls to the button's left and switching never reflows the line.
-    <Form
-      id={selection.formId}
-      method="get"
-      preventScrollReset
-      className="grid justify-items-end"
-    >
+    <Form id={selection.formId} method="get" preventScrollReset>
       {[...everyRow].map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -404,28 +399,33 @@ const CompareControl = ({
             data-compare=""
           />
         ))}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        tabIndex={-1}
-        aria-hidden="true"
-        className="invisible col-start-1 row-start-1"
+      {/* "Mostrar todas" sets the width, so switching labels never reflows the line; the spare width falls to the button's left. */}
+      <ReservedWidth
+        alternatives={[
+          <Button
+            key="all"
+            type="button"
+            variant="outline"
+            size="sm"
+            tabIndex={-1}
+          >
+            {SHOW_ALL_LABEL}
+          </Button>,
+        ]}
       >
-        {SHOW_ALL_LABEL}
-      </Button>
-      <Button
-        type="submit"
-        variant="outline"
-        size="sm"
-        className="pointer-events-none col-start-1 row-start-1 opacity-50 group-has-[[data-compare]:checked]/rates:pointer-events-auto group-has-[[data-compare]:checked]/rates:opacity-100"
-        onClick={(event) => {
-          // With nothing ticked, the dimmed button stays inert for the keyboard too.
-          if (!selection.codes.size) event.preventDefault();
-        }}
-      >
-        Filtrar
-      </Button>
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          className="pointer-events-none opacity-50 group-has-[[data-compare]:checked]/rates:pointer-events-auto group-has-[[data-compare]:checked]/rates:opacity-100"
+          onClick={(event) => {
+            // With nothing ticked, the dimmed button stays inert for the keyboard too.
+            if (!selection.codes.size) event.preventDefault();
+          }}
+        >
+          Filtrar
+        </Button>
+      </ReservedWidth>
     </Form>
   );
 };

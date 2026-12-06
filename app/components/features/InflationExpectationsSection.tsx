@@ -4,13 +4,17 @@ import { useSearchParams } from "react-router";
 import { Acronym } from "~/components/ui/Acronym";
 import { Button } from "~/components/ui/Button";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
+import { Collapse } from "~/components/ui/Collapse";
 import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
 import {
   HistoryChart,
   HistoryLegend,
+  bandLegend,
+  type HistoryBand,
   type HistoryPoint,
   type HistorySeries,
 } from "~/components/ui/HistoryChart";
+import { ReservedWidth } from "~/components/ui/ReservedWidth";
 import { Segmented } from "~/components/ui/Segmented";
 import { Skeleton } from "~/components/ui/Skeleton";
 import {
@@ -67,6 +71,13 @@ const SERIES: Record<"yearly" | "monthly", readonly HistorySeries[]> = {
   monthly: seriesFor("Esperada (mediana del REM)"),
 };
 
+/** The middle half of the answers for each month not yet measured, in the forecast's colour. */
+const QUARTILE_BAND: HistoryBand = {
+  label: "Percentiles 25–75",
+  fill: "var(--color-text-200)",
+  textClassName: "text-text-300",
+};
+
 const RANGES = [
   { years: null, label: "Serie completa" },
   {
@@ -92,11 +103,12 @@ const yearlyChartPoints = (points: ExpectationPoint[]) =>
     values: { actual: point.actual, expected: point.expected },
   }));
 
-/** A forecast month not yet measured lists the middle half of the answers under its median; the chart draws it with a hollow dot. */
+/** A forecast month not yet measured spans the middle half of the answers as a band, lists it under its median and is drawn with a hollow dot. */
 const monthlyChartPoints = (points: InflationPathPoint[]) =>
   points.map((point): HistoryPoint => ({
     x: point.month,
     values: { actual: point.actual, expected: point.expected },
+    range: point.quartiles ? [point.quartiles.p25, point.quartiles.p75] : null,
     remarks: point.quartiles
       ? [
           `Percentiles 25–75: ${formatExpectationRate(point.quartiles.p25)} a ${formatExpectationRate(point.quartiles.p75)}`,
@@ -204,7 +216,7 @@ const InflationExpectationsSection = ({
   if (monthly) otherView.delete(EXPECTATIONS_VIEW_PARAM);
   else otherView.set(EXPECTATIONS_VIEW_PARAM, "monthly");
 
-  const controls = monthly ? undefined : (
+  const periods = (
     <Segmented
       label="Período del gráfico"
       options={RANGES.map(({ years: value, label }) => ({
@@ -217,7 +229,17 @@ const InflationExpectationsSection = ({
     />
   );
 
+  // The monthly path has no period; the switch stays as an invisible strut of no width, so the legend's line keeps its height across views and its labels keep the room.
+  const controls = monthly ? (
+    <div className="invisible w-0 overflow-hidden" inert>
+      {periods}
+    </div>
+  ) : (
+    periods
+  );
+
   const series = SERIES[view];
+  const legend = monthly ? [...series, bandLegend(QUARTILE_BAND)] : series;
 
   // Search opens at the heading; the bordered section around it carries the highlight.
   const borderClassName = useAnchorHighlight("expectativas-inflacion");
@@ -239,66 +261,76 @@ const InflationExpectationsSection = ({
           >
             Inflación esperada
           </h2>
+          {/* The two descriptions are kept the same length, so they wrap alike and switching views never moves what follows. */}
           <p className="max-w-2xl text-body-sm text-text-300">
             {monthly
-              ? "La inflación que los analistas esperan para cada uno de los próximos meses, según la mediana del último relevamiento, junto a la que midió el INDEC. Cada mes pendiente indica además el rango entre los percentiles 25 y 75 de las respuestas."
-              : "La inflación interanual que los analistas esperaban para cada mes, frente a la que midió el INDEC."}
+              ? "La inflación mensual que los analistas esperan para cada uno de los próximos meses, frente a la que midió el INDEC."
+              : "La inflación interanual que los analistas esperaban para cada mes, doce meses antes, frente a la que midió el INDEC."}
           </p>
         </div>
 
-        <Button
-          href={`?${otherView}`}
-          preventScrollReset
-          variant="outline"
-          size="sm"
-          className="shrink-0"
+        {/* Both labels keep one width, so the title beside them wraps alike in either view. */}
+        <ReservedWidth
+          alternatives={[
+            <Button key="other" variant="outline" size="sm" tabIndex={-1}>
+              {monthly ? "Mensual" : "Interanual"}
+            </Button>,
+          ]}
         >
-          {monthly ? "Interanual" : "Mensual"}
-        </Button>
+          <Button
+            href={`?${otherView}`}
+            preventScrollReset
+            variant="outline"
+            size="sm"
+          >
+            {monthly ? "Interanual" : "Mensual"}
+          </Button>
+        </ReservedWidth>
       </div>
 
-      {monthly ? null : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Tile
-            label="Esperada a 12 meses"
-            value={loading ? undefined : (forecast?.value ?? null)}
-            detail={
-              forecast
-                ? `Interanual a ${formatExpectationMonth(forecast.month)}`
-                : ""
-            }
-            note={
-              forecast ? `Relevamiento de ${surveyMonth(forecast.month)}` : ""
-            }
-          />
-          <Tile
-            label="Observada frente a la esperada"
-            value={loading ? undefined : (comparison?.actual ?? null)}
-            detail={
-              comparison
-                ? `${formatExpectationMonth(comparison.month)} · esperada ${formatExpectationRate(comparison.expected)}`
-                : ""
-            }
-            note={
-              comparison ? (
-                <>
-                  <span className={differenceColor(comparison.difference)}>
-                    {formatExpectationDifference(comparison.difference)}
-                  </span>{" "}
-                  frente a lo esperado
-                </>
-              ) : (
-                ""
-              )
-            }
-          />
-        </div>
-      )}
-
       <div>
+        {/* The yearly figures grow in and out, so the chart and the page below glide instead of jumping; the gap to the chart travels with them. */}
+        <Collapse open={!monthly}>
+          <div className="grid gap-4 pb-6 sm:grid-cols-2">
+            <Tile
+              label="Esperada a 12 meses"
+              value={loading ? undefined : (forecast?.value ?? null)}
+              detail={
+                forecast
+                  ? `Interanual a ${formatExpectationMonth(forecast.month)}`
+                  : ""
+              }
+              note={
+                forecast ? `Relevamiento de ${surveyMonth(forecast.month)}` : ""
+              }
+            />
+            <Tile
+              label="Observada frente a la esperada"
+              value={loading ? undefined : (comparison?.actual ?? null)}
+              detail={
+                comparison
+                  ? `${formatExpectationMonth(comparison.month)} · esperada ${formatExpectationRate(comparison.expected)}`
+                  : ""
+              }
+              note={
+                comparison ? (
+                  <>
+                    <span className={differenceColor(comparison.difference)}>
+                      {formatExpectationDifference(comparison.difference)}
+                    </span>{" "}
+                    frente a lo esperado
+                  </>
+                ) : (
+                  ""
+                )
+              }
+            />
+          </div>
+        </Collapse>
+
         {loading ? (
           <>
-            <HistoryLegend series={series} controls={controls} />
+            <HistoryLegend series={legend} controls={controls} />
             <ChartSkeleton lines={2} />
           </>
         ) : monthly ? (
@@ -312,6 +344,7 @@ const InflationExpectationsSection = ({
             xHeader="Mes"
             fromZero
             controls={controls}
+            band={QUARTILE_BAND}
           />
         ) : visible.length > 0 ? (
           <HistoryChart
@@ -329,7 +362,7 @@ const InflationExpectationsSection = ({
         ) : (
           <>
             {/* The legend's line stays, so the notice takes the plot's place and nothing below moves. */}
-            <HistoryLegend series={series} controls={controls} muted />
+            <HistoryLegend series={legend} controls={controls} muted />
             <div className="flex h-64 w-full items-center justify-center px-4">
               <UnavailableNotice>
                 No fue posible consultar las expectativas de inflación del BCRA

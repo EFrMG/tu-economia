@@ -193,46 +193,6 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
-      <Suspense fallback={<PovertySection />}>
-        <Await
-          resolve={loaderData.poverty}
-          errorElement={<PovertySection data={null} />}
-        >
-          {(poverty) => <PovertySection data={poverty} />}
-        </Await>
-      </Suspense>
-
-      <Suspense fallback={<IndecTables tables={BASKETS_TABLE} />}>
-        <Await
-          resolve={loaderData.indec}
-          errorElement={
-            <IndecTables data={UNAVAILABLE_INDEC_DATA} tables={BASKETS_TABLE} />
-          }
-        >
-          {(indec) => <IndecTables data={indec} tables={BASKETS_TABLE} />}
-        </Await>
-      </Suspense>
-
-      <Suspense fallback={<IndecTables tables={WAGES_TABLE} />}>
-        <Await
-          resolve={loaderData.indec}
-          errorElement={
-            <IndecTables data={UNAVAILABLE_INDEC_DATA} tables={WAGES_TABLE} />
-          }
-        >
-          {(indec) => <IndecTables data={indec} tables={WAGES_TABLE} />}
-        </Await>
-      </Suspense>
-
-      <Suspense fallback={<PurchasingPowerLoading />}>
-        <Await
-          resolve={loaderData.inflationHistory}
-          errorElement={<PurchasingPowerSection history={null} />}
-        >
-          {(history) => <PurchasingPowerSection history={history} />}
-        </Await>
-      </Suspense>
-
       <Suspense fallback={<IndecTables tables={PRICES_TABLE} />}>
         <Await
           resolve={loaderData.indec}
@@ -291,6 +251,46 @@ export default function Precios({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
+      <Suspense fallback={<PurchasingPowerLoading />}>
+        <Await
+          resolve={loaderData.inflationHistory}
+          errorElement={<PurchasingPowerSection history={null} />}
+        >
+          {(history) => <PurchasingPowerSection history={history} />}
+        </Await>
+      </Suspense>
+
+      <Suspense fallback={<IndecTables tables={BASKETS_TABLE} />}>
+        <Await
+          resolve={loaderData.indec}
+          errorElement={
+            <IndecTables data={UNAVAILABLE_INDEC_DATA} tables={BASKETS_TABLE} />
+          }
+        >
+          {(indec) => <IndecTables data={indec} tables={BASKETS_TABLE} />}
+        </Await>
+      </Suspense>
+
+      <Suspense fallback={<PovertySection />}>
+        <Await
+          resolve={loaderData.poverty}
+          errorElement={<PovertySection data={null} />}
+        >
+          {(poverty) => <PovertySection data={poverty} />}
+        </Await>
+      </Suspense>
+
+      <Suspense fallback={<IndecTables tables={WAGES_TABLE} />}>
+        <Await
+          resolve={loaderData.indec}
+          errorElement={
+            <IndecTables data={UNAVAILABLE_INDEC_DATA} tables={WAGES_TABLE} />
+          }
+        >
+          {(indec) => <IndecTables data={indec} tables={WAGES_TABLE} />}
+        </Await>
+      </Suspense>
+
       <PreciosFooter />
     </div>
   );
@@ -301,12 +301,12 @@ export function HydrateFallback() {
     <div className="stack-10">
       <PreciosHeader />
       <IndicatorGroups groups={INDICATOR_GROUPS_SHOWN} />
-      <PovertySection />
-      <IndecTables tables={BASKETS_TABLE} />
-      <IndecTables tables={WAGES_TABLE} />
-      <PurchasingPowerLoading />
       <IndecTables tables={PRICES_TABLE} />
       <InflationExpectationsSection />
+      <PurchasingPowerLoading />
+      <IndecTables tables={BASKETS_TABLE} />
+      <PovertySection />
+      <IndecTables tables={WAGES_TABLE} />
       <PreciosFooter />
     </div>
   );
