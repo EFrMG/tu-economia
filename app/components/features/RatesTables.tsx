@@ -5,6 +5,7 @@ import { Form, Link, useLocation, useSubmit } from "react-router";
 import {
   Unavailable,
   figureClassName,
+  fullRowClassName,
   headBaseClassName,
   headClassName,
   rowClassName,
@@ -515,8 +516,10 @@ const Figure = ({ value }: { value: string | null }) => (
 
 const EmptyBody = ({ columns }: { columns: number }) => (
   <tr>
-    <td colSpan={columns} className="p-4 text-body-sm text-text-300">
-      Ninguna entidad informa productos que cumplan estos filtros.
+    <td colSpan={columns} className="p-0">
+      <p className={`${fullRowClassName} text-body-sm text-text-300`}>
+        Ninguna entidad informa productos que cumplan estos filtros.
+      </p>
     </td>
   </tr>
 );

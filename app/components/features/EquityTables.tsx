@@ -205,9 +205,7 @@ export const TableFrame = ({
         aria-labelledby={`${id}-caption`}
         tabIndex={0}
         frameClassName={`border bg-surface-950 motion-safe:transition-colors ${borderClassName}`}
-        className={
-          scrollable ? "max-h-128 overflow-y-auto" : "overflow-y-hidden"
-        }
+        className={`@container ${scrollable ? "max-h-128 overflow-y-auto" : "overflow-y-hidden"}`}
       >
         <table className="w-full min-w-max border-collapse">
           <caption id={`${id}-caption`} className="sr-only">
@@ -265,14 +263,22 @@ interface UnavailableBodyProps {
   children: ReactNode;
 }
 
+/**
+ * For the content of a row that spans the whole table: it keeps to the visible width of the frame and stays there while the columns scroll, instead of centering on a table
+ * wider than the screen. `cqw` measures the frame's scroller, which `TableFrame` makes a size container.
+ */
+export const fullRowClassName = "sticky left-0 w-[100cqw] p-4";
+
 /** A single row with the notice: the table keeps its header and frame, without empty rows standing in for missing data. */
 export const UnavailableBody = ({
   columns,
   children,
 }: UnavailableBodyProps) => (
   <tr>
-    <td colSpan={columns} className="p-4">
-      <UnavailableNotice>{children}</UnavailableNotice>
+    <td colSpan={columns} className="p-0">
+      <div className={fullRowClassName}>
+        <UnavailableNotice>{children}</UnavailableNotice>
+      </div>
     </td>
   </tr>
 );
