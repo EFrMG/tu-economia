@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { Form, Link, useLocation, useSubmit } from "react-router";
 
@@ -13,9 +13,11 @@ import {
 } from "~/components/features/EquityTables";
 import { Acronym } from "~/components/ui/Acronym";
 import { Button } from "~/components/ui/Button";
+import { Checkbox } from "~/components/ui/Checkbox";
 import { fieldFocusClassName } from "~/components/ui/input-styles";
 import {
   CARD_SEGMENTS,
+  COMPARE_PARAM,
   DEFAULT_RATES_PANEL,
   LOAN_BENEFICIARIES,
   LOAN_PROFILES,
@@ -297,9 +299,196 @@ export const CardFilterForm = ({ filters }: { filters: CardFilters }) => (
   </FilterForm>
 );
 
+/** The lenders a reader ticked, and how to change them. */
+interface LenderSelection {
+  codes: ReadonlySet<number>;
+  toggle: (code: number) => void;
+  /** The comparison form the row checkboxes belong to; they sit in the table, outside it. */
+  formId: string;
+}
+
+/**
+ * The ticked lenders, kept while the reader pages through the table and reset when a filter or the panel changes: the selection belongs to the query without its page.
+ * While the table shows a comparison, it starts from the compared lenders, so returning to every row keeps them ticked.
+ */
+const useLenderSelection = (
+  panel: RatesPanelId,
+  filters: RatesFilters,
+  compare: readonly number[] | null,
+): LenderSelection => {
+  const key = ratesSearch(panel, { ...filters, pagina: 1 }).toString();
+
+  const [selection, setSelection] = useState(() => ({
+    key,
+    codes: new Set(compare) as ReadonlySet<number>,
+  }));
+
+  const codes = useMemo(
+    () =>
+      selection.key === key
+        ? selection.codes
+        : (new Set(compare) as ReadonlySet<number>),
+    [selection, key, compare],
+  );
+
+  const toggle = (code: number) => {
+    const next = new Set(codes);
+
+    if (next.has(code)) next.delete(code);
+    else next.add(code);
+
+    setSelection({ key, codes: next });
+  };
+
+  return { codes, toggle, formId: `${panel}-comparar` };
+};
+
+const SHOW_ALL_LABEL = "Mostrar todas";
+
+interface CompareControlProps {
+  panel: RatesPanelId;
+  filters: RatesFilters;
+  data: RatesPage<{ entityCode: number }>;
+  selection: LenderSelection;
+}
+
+/**
+ * "Filtrar" shows only the ticked lenders and "Mostrar todas" returns to every row. The form is a GET form, so it works without JavaScript; it carries the filters, and the
+ * lenders ticked on other pages as hidden checked boxes. "Filtrar" stays dimmed and inert until a box in the table is checked, which CSS decides, so it also works before hydration.
+ */
+const CompareControl = ({
+  panel,
+  filters,
+  data,
+  selection,
+}: CompareControlProps) => {
+  const everyRow = ratesSearch(panel, { ...filters, pagina: 1 });
+
+  if (data.compare)
+    return (
+      <Button
+        href={`?${everyRow}`}
+        preventScrollReset
+        variant="outline"
+        size="sm"
+      >
+        {SHOW_ALL_LABEL}
+      </Button>
+    );
+
+  const shown = new Set(data.rows.map((row) => row.best.entityCode));
+
+  return (
+    // An invisible "Mostrar todas" sets the width and "Filtrar" sits at its right end, so the space between the two labels falls to the button's left and switching never reflows the line.
+    <Form
+      id={selection.formId}
+      method="get"
+      preventScrollReset
+      className="grid justify-items-end"
+    >
+      {[...everyRow].map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {[...selection.codes]
+        .filter((code) => !shown.has(code))
+        .map((code) => (
+          <input
+            key={code}
+            type="checkbox"
+            name={COMPARE_PARAM}
+            value={code}
+            checked
+            readOnly
+            hidden
+            data-compare=""
+          />
+        ))}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="invisible col-start-1 row-start-1"
+      >
+        {SHOW_ALL_LABEL}
+      </Button>
+      <Button
+        type="submit"
+        variant="outline"
+        size="sm"
+        className="pointer-events-none col-start-1 row-start-1 opacity-50 group-has-[[data-compare]:checked]/rates:pointer-events-auto group-has-[[data-compare]:checked]/rates:opacity-100"
+        onClick={(event) => {
+          // With nothing ticked, the dimmed button stays inert for the keyboard too.
+          if (!selection.codes.size) event.preventDefault();
+        }}
+      >
+        Filtrar
+      </Button>
+    </Form>
+  );
+};
+
+/** Clicking a row toggles it, except on its controls and links, or when the click ends a text selection; the checkbox is the keyboard path. */
+const SelectableRow = ({
+  code,
+  entity,
+  matches,
+  selection,
+  children,
+}: {
+  code: number;
+  entity: string;
+  matches: number;
+  selection: LenderSelection;
+  children: ReactNode;
+}) => {
+  const selected = selection.codes.has(code);
+
+  const onClick = (event: MouseEvent<HTMLTableRowElement>) => {
+    if ((event.target as HTMLElement).closest("a, button, input, label"))
+      return;
+
+    if (window.getSelection()?.toString()) return;
+
+    selection.toggle(code);
+  };
+
+  return (
+    <tr
+      className={`${rowClassName} group/row cursor-pointer has-checked:bg-surface-900`}
+      onClick={onClick}
+    >
+      <LenderCell name={entity} matches={matches} />
+      <td className="px-2">
+        <Checkbox
+          name={COMPARE_PARAM}
+          value={code}
+          form={selection.formId}
+          checked={selected}
+          onChange={() => selection.toggle(code)}
+          aria-label={`Seleccionar ${entity}`}
+          data-compare=""
+        />
+      </td>
+      {children}
+    </tr>
+  );
+};
+
+/** The checkbox column's header names it for screen readers only; the boxes explain themselves. */
+const SelectHead = () => (
+  <th scope="col" className={`${headBaseClassName} px-2`}>
+    <span className="sr-only">Selección</span>
+  </th>
+);
+
 /** The lender stays in view while the figures scroll sideways; its legal name is long, so it is truncated visually only. */
 const LenderCell = ({ name, matches }: { name: string; matches: number }) => (
-  <th scope="row" className={`${stickyClassName} px-4 font-normal`}>
+  <th
+    scope="row"
+    className={`${stickyClassName} px-4 font-normal group-has-checked/row:bg-surface-900`}
+  >
     <span
       className="block max-w-36 truncate text-body-sm text-text-100 md:max-w-72"
       title={name}
@@ -411,7 +600,7 @@ const PanelMeta = ({ builtOn, lenders, products }: PanelMetaProps) => (
       {lenders === 1 ? "1 entidad" : `${lenders} entidades`} ·{" "}
       {products === 1 ? "1 producto" : `${products} productos`}
     </span>
-    <span>Consultado el {formatRatesDate(builtOn)}</span>
+    <span>Consulta: {formatRatesDate(builtOn)}</span>
   </>
 );
 
@@ -419,7 +608,7 @@ interface PanelData<Product> extends RatesPage<Product> {
   builtOn: string;
 }
 
-const LOAN_COLUMNS = 8;
+const LOAN_COLUMNS = 9;
 
 const LoanHead = () => (
   <thead className="border-b border-base-700">
@@ -427,6 +616,7 @@ const LoanHead = () => (
       <th scope="col" className={`${headBaseClassName} ${stickyClassName}`}>
         Entidad
       </th>
+      <SelectHead />
       <th scope="col" className={headLeftClassName}>
         Producto
       </th>
@@ -452,12 +642,22 @@ const LoanHead = () => (
   </thead>
 );
 
-const LoanRow = ({ row }: { row: LenderRow<LoanProduct> }) => {
+const LoanRow = ({
+  row,
+  selection,
+}: {
+  row: LenderRow<LoanProduct>;
+  selection: LenderSelection;
+}) => {
   const { best } = row;
 
   return (
-    <tr className={rowClassName}>
-      <LenderCell name={best.entity} matches={row.matches} />
+    <SelectableRow
+      code={best.entityCode}
+      entity={best.entity}
+      matches={row.matches}
+      selection={selection}
+    >
       <ProductCell name={best.product} />
       <td className={textCellClassName}>
         {labelOf(LOAN_BENEFICIARIES, best.beneficiary)}
@@ -480,7 +680,7 @@ const LoanRow = ({ row }: { row: LenderRow<LoanProduct> }) => {
         }
       />
       <Figure value={formatRatesDate(best.date)} />
-    </tr>
+    </SelectableRow>
   );
 };
 
@@ -490,46 +690,65 @@ export const LoanTable = ({
 }: {
   data: PanelData<LoanProduct>;
   filters: LoanFilters;
-}) => (
-  <TableFrame
-    id="prestamos"
-    title="Préstamos personales en pesos"
-    caption="Por entidad, el préstamo personal en pesos con menor costo financiero total máximo entre los que cumplen los filtros: producto, destinatarios, CFT y TEA máximos, plazo máximo, montos y fecha en que la entidad lo informó."
-    meta={
-      <PanelMeta
-        builtOn={data.builtOn}
-        lenders={data.lenders}
-        products={data.products}
-      />
-    }
-    loading={false}
-    head={<LoanHead />}
-    body={
-      data.rows.length ? (
-        data.rows.map((row) => <LoanRow key={row.best.entityCode} row={row} />)
-      ) : (
-        <EmptyBody columns={LOAN_COLUMNS} />
-      )
-    }
-    notes={
-      <>
-        <Pagination
-          panel="prestamos"
-          filters={filters}
-          page={data.page}
-          pages={data.pages}
-        />
-        <p>
-          El CFT incluye intereses, comisiones, gastos e impuestos; la TEA, solo
-          intereses. Ambos son máximos: la tasa ofrecida puede ser menor según
-          el perfil de quien solicita el préstamo.
-        </p>
-      </>
-    }
-  />
-);
+}) => {
+  const selection = useLenderSelection("prestamos", filters, data.compare);
 
-const MORTGAGE_COLUMNS = 10;
+  return (
+    <TableFrame
+      className="group/rates"
+      id="prestamos"
+      title="Préstamos personales en pesos"
+      caption="Por entidad, el préstamo personal en pesos con menor costo financiero total máximo entre los que cumplen los filtros: producto, destinatarios, CFT y TEA máximos, plazo máximo, montos y fecha en que la entidad lo informó."
+      meta={
+        <>
+          <CompareControl
+            panel="prestamos"
+            filters={filters}
+            data={data}
+            selection={selection}
+          />
+          <PanelMeta
+            builtOn={data.builtOn}
+            lenders={data.lenders}
+            products={data.products}
+          />
+        </>
+      }
+      loading={false}
+      head={<LoanHead />}
+      body={
+        data.rows.length ? (
+          data.rows.map((row) => (
+            <LoanRow
+              key={row.best.entityCode}
+              row={row}
+              selection={selection}
+            />
+          ))
+        ) : (
+          <EmptyBody columns={LOAN_COLUMNS} />
+        )
+      }
+      notes={
+        <>
+          <Pagination
+            panel="prestamos"
+            filters={filters}
+            page={data.page}
+            pages={data.pages}
+          />
+          <p>
+            El CFT incluye intereses, comisiones, gastos e impuestos; la TEA,
+            solo intereses. Ambos son máximos: la tasa ofrecida puede ser menor
+            según el perfil de quien solicita el préstamo.
+          </p>
+        </>
+      }
+    />
+  );
+};
+
+const MORTGAGE_COLUMNS = 11;
 
 const MortgageHead = () => (
   <thead className="border-b border-base-700">
@@ -537,6 +756,7 @@ const MortgageHead = () => (
       <th scope="col" className={`${headBaseClassName} ${stickyClassName}`}>
         Entidad
       </th>
+      <SelectHead />
       <th scope="col" className={headLeftClassName}>
         Producto
       </th>
@@ -574,12 +794,22 @@ const RATE_TYPE_LABELS = {
   mixta: "Mixta",
 } as const;
 
-const MortgageRow = ({ row }: { row: LenderRow<MortgageProduct> }) => {
+const MortgageRow = ({
+  row,
+  selection,
+}: {
+  row: LenderRow<MortgageProduct>;
+  selection: LenderSelection;
+}) => {
   const { best } = row;
 
   return (
-    <tr className={rowClassName}>
-      <LenderCell name={best.entity} matches={row.matches} />
+    <SelectableRow
+      code={best.entityCode}
+      entity={best.entity}
+      matches={row.matches}
+      selection={selection}
+    >
       <ProductCell name={best.product} />
       <td className={textCellClassName}>
         {labelOf(LOAN_BENEFICIARIES, best.beneficiary)}
@@ -601,7 +831,7 @@ const MortgageRow = ({ row }: { row: LenderRow<MortgageProduct> }) => {
         {best.rateType ? RATE_TYPE_LABELS[best.rateType] : <Unavailable />}
       </td>
       <Figure value={formatRatesDate(best.date)} />
-    </tr>
+    </SelectableRow>
   );
 };
 
@@ -611,54 +841,72 @@ export const MortgageTable = ({
 }: {
   data: PanelData<MortgageProduct>;
   filters: MortgageFilters;
-}) => (
-  <TableFrame
-    id="hipotecarios"
-    title="Préstamos hipotecarios UVA"
-    caption="Por entidad, el préstamo hipotecario en UVA para comprar vivienda con menor costo financiero total máximo entre los que cumplen los filtros: producto, destinatarios, CFT y TEA máximos sobre el ajuste por UVA, plazo máximo, porcentaje máximo de la tasación que financia, destino, tipo de tasa y fecha en que la entidad lo informó."
-    meta={
-      <PanelMeta
-        builtOn={data.builtOn}
-        lenders={data.lenders}
-        products={data.products}
-      />
-    }
-    loading={false}
-    head={<MortgageHead />}
-    body={
-      data.rows.length ? (
-        data.rows.map((row) => (
-          <MortgageRow key={row.best.entityCode} row={row} />
-        ))
-      ) : (
-        <EmptyBody columns={MORTGAGE_COLUMNS} />
-      )
-    }
-    notes={
-      <>
-        <Pagination
-          panel="hipotecarios"
-          filters={filters}
-          page={data.page}
-          pages={data.pages}
-        />
-        <p>
-          El capital de estos préstamos se ajusta por la Unidad de Valor
-          Adquisitivo, que se actualiza con la inflación; el CFT y la TEA se
-          suman a ese ajuste. El CFT incluye intereses, comisiones, gastos e
-          impuestos; la TEA, solo intereses. Ambos son máximos: la tasa ofrecida
-          puede ser menor según el perfil de quien solicita el préstamo.
-        </p>
-        <p>
-          Varias entidades reservan su menor tasa a quienes cobran el sueldo en
-          ellas; el filtro Perfil muestra la oferta para cada caso.
-        </p>
-      </>
-    }
-  />
-);
+}) => {
+  const selection = useLenderSelection("hipotecarios", filters, data.compare);
 
-const CARD_COLUMNS = 8;
+  return (
+    <TableFrame
+      className="group/rates"
+      id="hipotecarios"
+      title="Préstamos hipotecarios UVA"
+      caption="Por entidad, el préstamo hipotecario en UVA para comprar vivienda con menor costo financiero total máximo entre los que cumplen los filtros: producto, destinatarios, CFT y TEA máximos sobre el ajuste por UVA, plazo máximo, porcentaje máximo de la tasación que financia, destino, tipo de tasa y fecha en que la entidad lo informó."
+      meta={
+        <>
+          <CompareControl
+            panel="hipotecarios"
+            filters={filters}
+            data={data}
+            selection={selection}
+          />
+          <PanelMeta
+            builtOn={data.builtOn}
+            lenders={data.lenders}
+            products={data.products}
+          />
+        </>
+      }
+      loading={false}
+      head={<MortgageHead />}
+      body={
+        data.rows.length ? (
+          data.rows.map((row) => (
+            <MortgageRow
+              key={row.best.entityCode}
+              row={row}
+              selection={selection}
+            />
+          ))
+        ) : (
+          <EmptyBody columns={MORTGAGE_COLUMNS} />
+        )
+      }
+      notes={
+        <>
+          <Pagination
+            panel="hipotecarios"
+            filters={filters}
+            page={data.page}
+            pages={data.pages}
+          />
+          <p>
+            El capital de estos préstamos se ajusta por la Unidad de Valor
+            Adquisitivo, que se actualiza con la inflación; el CFT y la TEA se
+            suman a ese ajuste. El CFT incluye intereses, comisiones, gastos e
+            impuestos; la TEA, solo intereses. Ambos son máximos: la tasa
+            ofrecida puede ser menor según el perfil de quien solicita el
+            préstamo.
+          </p>
+          <p>
+            Varias entidades reservan su menor tasa a quienes cobran el sueldo
+            en ellas; el filtro Perfil muestra la oferta para cada caso.
+          </p>
+        </>
+      }
+    />
+  );
+};
+
+const CARD_COLUMNS = 9;
 
 const CardHead = () => (
   <thead className="border-b border-base-700">
@@ -666,6 +914,7 @@ const CardHead = () => (
       <th scope="col" className={`${headBaseClassName} ${stickyClassName}`}>
         Entidad
       </th>
+      <SelectHead />
       <th scope="col" className={headLeftClassName}>
         Tarjeta
       </th>
@@ -691,12 +940,22 @@ const CardHead = () => (
   </thead>
 );
 
-const CardRow = ({ row }: { row: LenderRow<CardProduct> }) => {
+const CardRow = ({
+  row,
+  selection,
+}: {
+  row: LenderRow<CardProduct>;
+  selection: LenderSelection;
+}) => {
   const { best } = row;
 
   return (
-    <tr className={rowClassName}>
-      <LenderCell name={best.entity} matches={row.matches} />
+    <SelectableRow
+      code={best.entityCode}
+      entity={best.entity}
+      matches={row.matches}
+      selection={selection}
+    >
       <ProductCell name={best.product} />
       <td className={textCellClassName}>
         {labelOf(CARD_SEGMENTS, best.segment) ?? <Unavailable />}
@@ -716,7 +975,7 @@ const CardRow = ({ row }: { row: LenderRow<CardProduct> }) => {
         value={best.renewalFee === null ? null : formatPesos(best.renewalFee)}
       />
       <Figure value={formatRatesDate(best.date)} />
-    </tr>
+    </SelectableRow>
   );
 };
 
@@ -726,40 +985,59 @@ export const CardTable = ({
 }: {
   data: PanelData<CardProduct>;
   filters: CardFilters;
-}) => (
-  <TableFrame
-    id="tarjetas"
-    title="Tarjetas de crédito"
-    caption="Por entidad, la tarjeta de crédito con menor tasa efectiva anual máxima de financiación entre las que cumplen los filtros: segmento, tasas máximas de financiación y de adelanto en efectivo, comisiones de mantenimiento y renovación, y fecha en que la entidad la informó."
-    meta={
-      <PanelMeta
-        builtOn={data.builtOn}
-        lenders={data.lenders}
-        products={data.products}
-      />
-    }
-    loading={false}
-    head={<CardHead />}
-    body={
-      data.rows.length ? (
-        data.rows.map((row) => <CardRow key={row.best.entityCode} row={row} />)
-      ) : (
-        <EmptyBody columns={CARD_COLUMNS} />
-      )
-    }
-    notes={
-      <>
-        <Pagination
-          panel="tarjetas"
-          filters={filters}
-          page={data.page}
-          pages={data.pages}
-        />
-        <p>
-          Las tasas son efectivas anuales y máximas; las comisiones, de
-          tarifario y sin bonificaciones.
-        </p>
-      </>
-    }
-  />
-);
+}) => {
+  const selection = useLenderSelection("tarjetas", filters, data.compare);
+
+  return (
+    <TableFrame
+      className="group/rates"
+      id="tarjetas"
+      title="Tarjetas de crédito"
+      caption="Por entidad, la tarjeta de crédito con menor tasa efectiva anual máxima de financiación entre las que cumplen los filtros: segmento, tasas máximas de financiación y de adelanto en efectivo, comisiones de mantenimiento y renovación, y fecha en que la entidad la informó."
+      meta={
+        <>
+          <CompareControl
+            panel="tarjetas"
+            filters={filters}
+            data={data}
+            selection={selection}
+          />
+          <PanelMeta
+            builtOn={data.builtOn}
+            lenders={data.lenders}
+            products={data.products}
+          />
+        </>
+      }
+      loading={false}
+      head={<CardHead />}
+      body={
+        data.rows.length ? (
+          data.rows.map((row) => (
+            <CardRow
+              key={row.best.entityCode}
+              row={row}
+              selection={selection}
+            />
+          ))
+        ) : (
+          <EmptyBody columns={CARD_COLUMNS} />
+        )
+      }
+      notes={
+        <>
+          <Pagination
+            panel="tarjetas"
+            filters={filters}
+            page={data.page}
+            pages={data.pages}
+          />
+          <p>
+            Las tasas son efectivas anuales y máximas; las comisiones, de
+            tarifario y sin bonificaciones.
+          </p>
+        </>
+      }
+    />
+  );
+};

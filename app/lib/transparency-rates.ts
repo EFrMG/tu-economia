@@ -90,7 +90,7 @@ export type MortgageTerm = (typeof MORTGAGE_TERMS)[number];
 /** The largest amount the filter accepts, above any amount a lender reports. */
 export const MAX_LOAN_AMOUNT = 10_000_000_000;
 
-export const RATES_PAGE_SIZE = 20;
+export const RATES_PAGE_SIZE = 12;
 
 export interface LoanProduct {
   entityCode: number;
@@ -187,6 +187,9 @@ export interface CardFilters {
   pagina: number;
 }
 
+/** The lenders a reader selected to see on their own, by `entityCode`: `?comparar=12,345`. It replaces the page. */
+export const COMPARE_PARAM = "comparar";
+
 /** Every parameter the page reads; the loader removes any other one panel does not use. */
 export const LOAN_PARAMS = [
   "perfil",
@@ -194,6 +197,7 @@ export const LOAN_PARAMS = [
   "monto",
   "provincia",
   "pagina",
+  COMPARE_PARAM,
 ] as const;
 export const MORTGAGE_PARAMS = [
   "perfil",
@@ -201,8 +205,14 @@ export const MORTGAGE_PARAMS = [
   "plazo",
   "provincia",
   "pagina",
+  COMPARE_PARAM,
 ] as const;
-export const CARD_PARAMS = ["segmento", "provincia", "pagina"] as const;
+export const CARD_PARAMS = [
+  "segmento",
+  "provincia",
+  "pagina",
+  COMPARE_PARAM,
+] as const;
 
 const isOneOf = <Id extends string>(
   list: readonly { id: Id }[],
@@ -272,16 +282,40 @@ export function parseCardFilters(params: URLSearchParams): CardFilters {
 
 export type RatesFilters = LoanFilters | MortgageFilters | CardFilters;
 
-/** The canonical query for a panel: the panel first, then each set filter in a fixed order; page 1 is omitted. */
+/** More codes than any panel has lenders; a longer list is cut, so a crafted URL stays cheap to read. */
+const MAX_COMPARED = 300;
+
+/**
+ * The selected lenders' codes, deduplicated and in ascending order, or null when there are none.
+ * It reads the comma-separated canonical form and the repeated parameter a form without JavaScript submits, one per checked box.
+ */
+export function parseCompare(params: URLSearchParams): number[] | null {
+  const codes = params
+    .getAll(COMPARE_PARAM)
+    .flatMap((value) => value.split(","))
+    .filter((value) => /^\d{1,9}$/.test(value))
+    .map(Number);
+
+  const unique = [...new Set(codes)]
+    .sort((a, b) => a - b)
+    .slice(0, MAX_COMPARED);
+
+  return unique.length ? unique : null;
+}
+
+/** The canonical query for a panel: the panel first, then each set filter in a fixed order, then the selected lenders; page 1 is omitted. */
 export function ratesSearch(
   panel: RatesPanelId,
   filters: RatesFilters,
+  compare: readonly number[] | null = null,
 ): URLSearchParams {
   const params = new URLSearchParams({ panel });
 
   for (const [key, value] of Object.entries(filters))
     if (value !== null && !(key === "pagina" && value === 1))
       params.set(key, String(value));
+
+  if (compare?.length) params.set(COMPARE_PARAM, compare.join(","));
 
   return params;
 }
@@ -378,13 +412,37 @@ export interface RatesPage<Product> {
   products: number;
   page: number;
   pages: number;
+  /** The selected lenders shown instead of a page, in ascending code order; null when the table is paged. */
+  compare: number[] | null;
 }
 
-/** The requested page of lenders; a page past the last reads as the last, and an empty result has one empty page. */
-export function paginate<Product>(
+/**
+ * The requested page of lenders; a page past the last reads as the last, and an empty result has one empty page.
+ * With selected lenders, it shows every one of them that matches the filters instead, in the same order, on a single page; codes that match none are dropped, and with none left the table is paged again.
+ */
+export function paginate<Product extends { entityCode: number }>(
   lenders: LenderRow<Product>[],
   page: number,
+  compare: readonly number[] | null = null,
 ): RatesPage<Product> {
+  const products = lenders.reduce((total, lender) => total + lender.matches, 0);
+
+  const selected = compare
+    ? lenders.filter((lender) => compare.includes(lender.best.entityCode))
+    : [];
+
+  if (selected.length)
+    return {
+      rows: selected,
+      lenders: lenders.length,
+      products,
+      page: 1,
+      pages: 1,
+      compare: selected
+        .map((lender) => lender.best.entityCode)
+        .sort((a, b) => a - b),
+    };
+
   const pages = Math.max(1, Math.ceil(lenders.length / RATES_PAGE_SIZE));
   const current = Math.min(page, pages);
 
@@ -394,9 +452,10 @@ export function paginate<Product>(
       current * RATES_PAGE_SIZE,
     ),
     lenders: lenders.length,
-    products: lenders.reduce((total, lender) => total + lender.matches, 0),
+    products,
     page: current,
     pages,
+    compare: null,
   };
 }
 

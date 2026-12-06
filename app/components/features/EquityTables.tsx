@@ -149,6 +149,8 @@ interface TableFrameProps {
   notes?: ReactNode;
   /** Caps the table's height and scrolls it inside the frame; its headers should be pinned. */
   scrollable?: boolean;
+  /** On the section, such as a named `group` its controls style themselves from. */
+  className?: string;
 }
 
 /** Shared chrome of both panels: heading and data time, notices, a labelled keyboard-scrollable table region, and the notes. */
@@ -163,6 +165,7 @@ export const TableFrame = ({
   body,
   notes,
   scrollable = false,
+  className = "",
 }: TableFrameProps) => {
   // A search result opens at the section, but the table's frame is the bordered element, so it carries the highlight.
   const borderClassName = useAnchorHighlight(id);
@@ -170,7 +173,7 @@ export const TableFrame = ({
   return (
     <section
       id={id}
-      className="stack-4 min-w-0"
+      className={`stack-4 min-w-0 ${className}`}
       aria-labelledby={`${id}-title`}
       aria-busy={loading}
     >
@@ -187,7 +190,8 @@ export const TableFrame = ({
         >
           {title}
         </h2>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-data-label text-text-400">
+        {/* `ml-auto` keeps it right-aligned when it wraps under the title. */}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-6 gap-y-2 font-mono text-data-label text-text-400">
           {meta}
         </div>
       </div>

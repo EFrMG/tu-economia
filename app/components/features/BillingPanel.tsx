@@ -7,6 +7,7 @@ import {
   SubscriptionOffer,
 } from "~/components/features/SubscriptionOffer";
 import { Button } from "~/components/ui/Button";
+import { Checkbox } from "~/components/ui/Checkbox";
 import { Skeleton } from "~/components/ui/Skeleton";
 import type { AccountState } from "~/lib/finance-access";
 import { SUBSCRIPTION_ANCHOR } from "~/lib/finance-tabs";
@@ -254,24 +255,10 @@ export const BillingPanel = ({
       {canSubscribe ? (
         <>
           <label className="flex cursor-pointer items-center gap-3 text-body-sm text-text-300">
-            {/* A styled box replaces the small native control; the input stays real for keyboard and assistive technology. */}
-            <span className="relative grid size-5 shrink-0 place-items-center">
-              <input
-                type="checkbox"
-                checked={accepted}
-                onChange={(event) => setAccepted(event.target.checked)}
-                className="peer size-5 appearance-none border border-base-700 bg-surface-900 checked:border-primary-500 checked:bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:transition-colors"
-              />
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                fill="none"
-                strokeWidth="2"
-                className="pointer-events-none absolute size-3.5 stroke-base-950 opacity-0 peer-checked:opacity-100"
-              >
-                <path d="M3 8.5l3 3 7-7" />
-              </svg>
-            </span>
+            <Checkbox
+              checked={accepted}
+              onChange={(event) => setAccepted(event.target.checked)}
+            />
             {startsTrial
               ? "Autorizo a Mercado Pago a debitar ARS 5.000 por mes después del primer mes, hasta que cancele."
               : "Autorizo a Mercado Pago a debitar ARS 5.000 por mes desde la autorización, hasta que cancele."}
