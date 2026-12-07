@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type KeyboardEvent, type Ref } from "react";
+import { useId, useState, type KeyboardEvent, type Ref } from "react";
 import {
   MdOutlineMenu,
   MdOutlineRefresh,
@@ -55,12 +55,7 @@ const TopBar = ({
   const navigate = useNavigate();
   const listboxId = useId();
 
-  const index = useMemo(
-    () => searchIndex(equitiesBymaEnabled),
-    [equitiesBymaEnabled],
-  );
-
-  const results = searchEntities(query, index);
+  const results = searchEntities(query, searchIndex(equitiesBymaEnabled));
   const hasQuery = query.trim().length > 0;
 
   // The same page navigates too, to its own hash: the shell scrolls there and the destination highlights, as from any other page.

@@ -539,7 +539,6 @@ export const FinancePricesTab = () => {
   const products = preferences?.products ?? defaultPricePreferences().products;
 
   return (
-    // Grows within the page, so its footer can sit at the bottom of a short page like the other routes' footers.
     <section aria-labelledby="prices-title" className="stack-10 grow">
       <div className="stack-2">
         <h2

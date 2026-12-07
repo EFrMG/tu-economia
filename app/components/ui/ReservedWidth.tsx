@@ -7,8 +7,7 @@ interface ReservedWidthProps {
 }
 
 /**
- * Takes the width of the widest of its contents and alternatives, with the content at its right end, so swapping one for another never reflows what sits
- * beside it; the spare width falls to the content's left rather than inside it. The alternatives are invisible and inert.
+ * Takes the width of the widest of its contents and alternatives, with the content at its right end, so swapping one for another never reflows what sits beside it; the spare width falls to the content's left rather than inside it. The alternatives are invisible and inert.
  */
 const ReservedWidth = ({ children, alternatives }: ReservedWidthProps) => (
   <div className="grid shrink-0 justify-items-end">

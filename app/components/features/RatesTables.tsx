@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { Form, Link, useLocation, useSubmit } from "react-router";
 
@@ -308,28 +308,35 @@ interface LenderSelection {
 }
 
 /**
- * The ticked lenders, kept while the reader pages through the table and reset when a filter or the panel changes: the selection belongs to the query without its page.
- * While the table shows a comparison, it starts from the compared lenders, so returning to every row keeps them ticked.
+ * The ticked lenders, kept while the reader pages through the table. Arriving at a comparison starts from the compared lenders, returning from it to every row of the same query keeps
+ * the ticks, and any other query starts empty. The reset is stored rather than derived, so returning to an earlier query or comparison never restores its old ticks.
  */
 const useLenderSelection = (
   panel: RatesPanelId,
   filters: RatesFilters,
   compare: readonly number[] | null,
 ): LenderSelection => {
-  const key = ratesSearch(panel, { ...filters, pagina: 1 }).toString();
+  const query = ratesSearch(panel, { ...filters, pagina: 1 }).toString();
+
+  const view = ratesSearch(
+    panel,
+    { ...filters, pagina: 1 },
+    compare,
+  ).toString();
 
   const [selection, setSelection] = useState(() => ({
-    key,
+    query,
+    view,
     codes: new Set(compare) as ReadonlySet<number>,
   }));
 
-  const codes = useMemo(
-    () =>
-      selection.key === key
-        ? selection.codes
-        : (new Set(compare) as ReadonlySet<number>),
-    [selection, key, compare],
-  );
+  let { codes } = selection;
+
+  if (selection.view !== view) {
+    if (compare || selection.query !== query) codes = new Set(compare);
+
+    setSelection({ query, view, codes });
+  }
 
   const toggle = (code: number) => {
     const next = new Set(codes);
@@ -337,7 +344,7 @@ const useLenderSelection = (
     if (next.has(code)) next.delete(code);
     else next.add(code);
 
-    setSelection({ key, codes: next });
+    setSelection({ query, view, codes: next });
   };
 
   return { codes, toggle, formId: `${panel}-comparar` };
