@@ -12,6 +12,7 @@ import {
   NewsLoading,
 } from "~/components/features/EconomicNews";
 import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
+import { RouteFooter } from "~/components/ui/RouteFooter";
 import {
   NEWS_PANELS,
   editionParam,
@@ -21,6 +22,7 @@ import {
   type NewsPanelId,
 } from "~/lib/boletin";
 import { getBoletinDigest } from "~/lib/boletin.server";
+import { NEWS_SOURCES } from "~/lib/economic-news";
 import { getEconomicNews } from "~/lib/economic-news.server";
 import { isUnavailablePreview } from "~/lib/data-preview";
 import { pageMeta } from "~/lib/meta";
@@ -101,6 +103,22 @@ const NewsPanelSwitch = ({ active }: { active: NewsPanelId }) => (
   </nav>
 );
 
+const NEWS_SOURCE_NAMES = new Intl.ListFormat("es-AR", {
+  style: "long",
+  type: "conjunction",
+}).format(NEWS_SOURCES.map((source) => source.name));
+
+/** Credits the open panel's source, as the other data pages do; the Boletín's wording matches Resumen's footer. */
+const NoticiasFooter = ({ panel }: { panel: NewsPanelId }) => (
+  <RouteFooter>
+    <p>
+      {panel === "boletin"
+        ? "Fuente: Boletín Oficial de la República Argentina, con resúmenes automáticos."
+        : `Fuentes: ${NEWS_SOURCE_NAMES}, por sus canales RSS.`}
+    </p>
+  </RouteFooter>
+);
+
 export default function Noticias({ loaderData }: Route.ComponentProps) {
   const { panel, boletinEnabled } = loaderData;
 
@@ -147,6 +165,8 @@ export default function Noticias({ loaderData }: Route.ComponentProps) {
           </Suspense>
         )}
       </div>
+
+      <NoticiasFooter panel={panel} />
     </div>
   );
 }

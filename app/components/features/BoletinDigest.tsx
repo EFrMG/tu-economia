@@ -258,11 +258,12 @@ const UnsummarizedList = ({ notices }: { notices: BoletinNotice[] }) => (
     >
       Otras normas de esta edición (sin resumen disponible)
     </h3>
+    {/* Rules between rows only: the list closes the panel, and the page footer's rule below would double a last one. */}
     <ul className="border-t border-base-700">
       {notices.map((notice) => (
         <li
           key={notice.id}
-          className="flex max-w-none flex-col gap-x-4 gap-y-1 border-b border-base-700 py-3 sm:flex-row sm:items-baseline sm:justify-between"
+          className="flex max-w-none flex-col gap-x-4 gap-y-1 border-b border-base-700 px-2 py-3 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between"
         >
           <p className="min-w-0 text-body-sm text-text-200">
             <span className="mr-2 font-mono text-data-label text-text-400">
