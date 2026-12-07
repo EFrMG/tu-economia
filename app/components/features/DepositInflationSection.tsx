@@ -116,9 +116,6 @@ const DepositInflationView = ({
       aria-busy={loading || undefined}
     >
       <div className="stack-2">
-        <p className="font-mono text-label-caps text-text-200 uppercase">
-          Análisis histórico · 30 días
-        </p>
         <h2
           id="deposit-inflation-title"
           className="font-heading text-headline-md text-text-100"

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
-import { Acronym } from "~/components/ui/Acronym";
 import { Button } from "~/components/ui/Button";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
 import { Collapse } from "~/components/ui/Collapse";
@@ -252,9 +251,6 @@ const InflationExpectationsSection = ({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="stack-2">
-          <p className="font-mono text-label-caps text-text-200 uppercase">
-            <Acronym term="REM" /> · BCRA
-          </p>
           <h2
             id="expectativas-inflacion"
             className="font-heading text-headline-md text-text-100"

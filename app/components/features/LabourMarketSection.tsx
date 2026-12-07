@@ -231,9 +231,6 @@ const LabourMarketSection = ({ data }: LabourMarketSectionProps) => {
       aria-busy={loading || undefined}
     >
       <div className="stack-2">
-        <p className="font-mono text-label-caps text-text-200 uppercase">
-          EPH · INDEC
-        </p>
         <h2
           id="mercado-de-trabajo"
           className="font-heading text-headline-md text-text-100"

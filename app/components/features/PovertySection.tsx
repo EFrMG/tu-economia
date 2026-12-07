@@ -207,9 +207,6 @@ const PovertySection = ({ data }: PovertySectionProps) => {
       aria-busy={loading || undefined}
     >
       <div className="stack-2">
-        <p className="font-mono text-label-caps text-text-200 uppercase">
-          EPH · INDEC
-        </p>
         <h2
           id="pobreza"
           className="font-heading text-headline-md text-text-100"

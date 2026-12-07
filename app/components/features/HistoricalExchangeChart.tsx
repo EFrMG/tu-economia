@@ -292,14 +292,14 @@ const HistoricalExchangeChart = ({
       aria-labelledby="historical-chart-title"
     >
       <div className="mb-5 flex items-start justify-between gap-4">
-        <div>
+        <div className="stack-2">
           <h2
             id="historical-chart-title"
             className="font-heading text-headline-md text-text-100"
           >
             {view === "gap" ? "Brecha histórica" : "Evolución histórica"}
           </h2>
-          <p className="mt-1 text-body-sm text-text-200">
+          <p className="max-w-2xl text-body-sm text-text-300">
             {view === "gap"
               ? "Brecha entre cierres de venta Blue y Oficial."
               : "Precio de venta en pesos argentinos."}

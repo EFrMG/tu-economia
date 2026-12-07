@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { Acronym } from "~/components/ui/Acronym";
 import {
   HistoryChart,
   HistoryLegend,
@@ -127,9 +126,6 @@ const EconomicActivitySection = ({
       aria-busy={loading || undefined}
     >
       <div className="stack-2">
-        <p className="font-mono text-label-caps text-text-200 uppercase">
-          <Acronym term="EMAE" /> · INDEC
-        </p>
         <h2
           id="activity-title"
           className="font-heading text-headline-md text-text-100"
