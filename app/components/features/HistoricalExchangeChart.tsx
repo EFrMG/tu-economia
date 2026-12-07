@@ -16,6 +16,7 @@ import {
   UnavailableStatus,
 } from "~/components/ui/UnavailableNotice";
 import { Button } from "~/components/ui/Button";
+import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
 import { Collapse } from "~/components/ui/Collapse";
@@ -62,6 +63,9 @@ const longDayLabel = new Intl.DateTimeFormat("es-AR", {
   timeZone: "UTC",
 });
 
+/** ArgentinaDatos' page for the per-casa closes the chart reads (`/v1/cotizaciones/dolares/{casa}`), which carry Ámbito's quotes. */
+const HISTORY_SOURCE_URL =
+  "https://argentinadatos.com/docs/operations/get-cotizaciones-dolares-casa";
 /** "2 de diciembre de 2026", as the other figure tiles write their dates. */
 const formatLongDay = (value: string) =>
   longDayLabel.format(new Date(`${value}T00:00:00.000Z`));
@@ -373,16 +377,27 @@ const HistoricalExchangeChart = ({
         </>
       )}
 
-      {/* Under the plot, so a note that appears once the data has loaded never moves the plot itself. A failed series outranks one without closes. */}
-      {plotState === "ready" && plotFailureNotice ? (
-        <p className="mt-3 ml-auto text-right text-body-sm">
-          <UnavailableStatus>{plotFailureNotice}</UnavailableStatus>
-        </p>
-      ) : view === "quotes" && plotState === "ready" && quotesNote ? (
-        <p className="mt-3 ml-auto text-right text-body-sm text-text-400">
-          {quotesNote}
-        </p>
-      ) : null}
+      {/* The footer renders in every state. A note that appears once the data has loaded takes its left slot, so it moves neither the plot nor the page; a failed series outranks one without closes. */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
+        <span className="flex min-h-lh items-center">
+          {plotState === "ready" && plotFailureNotice ? (
+            <UnavailableStatus className="leading-none">
+              {plotFailureNotice}
+            </UnavailableStatus>
+          ) : view === "quotes" && plotState === "ready" && quotesNote ? (
+            <span>{quotesNote}</span>
+          ) : null}
+        </span>
+        <a
+          href={HISTORY_SOURCE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-auto w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline"
+        >
+          Ver los cierres en ArgentinaDatos
+          <ExternalLinkIcon />
+        </a>
+      </div>
     </section>
   );
 };
