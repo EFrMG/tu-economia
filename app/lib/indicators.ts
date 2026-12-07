@@ -262,6 +262,10 @@ export type IndicatorId = (typeof INDICATOR_DEFINITIONS)[number]["id"];
 export type IndicatorUnit = (typeof INDICATOR_DEFINITIONS)[number]["unit"];
 export type IndicatorDefinition = (typeof INDICATOR_DEFINITIONS)[number];
 
+/** The page of an indicator's series at its source, for sections built on the same series as a card. */
+export const indicatorSourceUrl = (id: IndicatorId) =>
+  INDICATOR_DEFINITIONS.find((definition) => definition.id === id)!.sourceUrl;
+
 const decimal = new Intl.NumberFormat("es-AR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 2,

@@ -3,7 +3,13 @@ import { Await, useSearchParams } from "react-router";
 
 import { Skeleton } from "~/components/ui/Skeleton";
 import { UnavailableStatus } from "~/components/ui/UnavailableNotice";
-import { fieldFocusClassName } from "~/components/ui/input-styles";
+import {
+  fieldLabelClassName,
+  helperClassName,
+  inputClassName,
+  mainResultClassName,
+  resultClassName,
+} from "~/components/ui/input-styles";
 import {
   DEFAULT_REFERENCE_RATE,
   REFERENCE_RATES,
@@ -146,12 +152,7 @@ function useCalculatorForm(): CalculatorForm {
   };
 }
 
-const inputClassName = `border-base-700 bg-base-950 text-text-100 h-12 w-full border px-3 font-mono text-body-sm placeholder:text-text-400 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-tertiary-500/50 ${fieldFocusClassName}`;
-
-const labelClassName = "font-mono text-data-label text-text-200 uppercase";
-
-const outputClassName =
-  "flex items-center overflow-x-auto border border-base-700 bg-base-950 px-3 font-mono whitespace-nowrap";
+const fieldInputClassName = `${inputClassName} aria-invalid:border-tertiary-500/50`;
 
 const pesos = (value: number) => `ARS ${formatAmount(value)}`;
 
@@ -169,16 +170,17 @@ interface FieldProps {
 
 const Field = ({ id, label, helper, invalid, children }: FieldProps) => (
   <div className="min-w-0">
-    <div className="mb-2 flex h-5 items-center">
-      <label htmlFor={id} className={labelClassName}>
+    {/* At four columns some labels take two lines; the others sit on the lower one, so every input starts at the same height. */}
+    <div className="mb-2 flex items-end xl:min-h-[2lh]">
+      <label
+        htmlFor={id}
+        className="font-mono text-data-label text-text-200 uppercase"
+      >
         {label}
       </label>
     </div>
     {children(`${id}-helper`)}
-    <p
-      id={`${id}-helper`}
-      className="mt-2 min-h-[1.5em] text-body-sm text-text-400"
-    >
+    <p id={`${id}-helper`} className={`${helperClassName} min-h-lh`}>
       {invalid ? (
         <UnavailableStatus>Valor no válido</UnavailableStatus>
       ) : (
@@ -299,8 +301,8 @@ interface ResultCellProps {
 
 const ResultCell = ({ label, loading = false, children }: ResultCellProps) => (
   <div className="min-w-0">
-    <span className={`mb-2 block ${labelClassName}`}>{label}</span>
-    <output className={`${outputClassName} h-12 text-body-lg text-text-100`}>
+    <span className={fieldLabelClassName}>{label}</span>
+    <output className={`${resultClassName} text-text-100`}>
       {loading ? <Skeleton className="h-5 w-24" /> : children}
     </output>
   </div>
@@ -404,7 +406,7 @@ const CedearCalculator = ({ form, rates }: CedearCalculatorProps) => {
                 onBlur={() => form.commit("precio")}
                 aria-invalid={invalid("precio", underlying) || undefined}
                 aria-describedby={describedBy}
-                className={inputClassName}
+                className={fieldInputClassName}
               />
             )}
           </Field>
@@ -426,7 +428,7 @@ const CedearCalculator = ({ form, rates }: CedearCalculatorProps) => {
                 onBlur={() => form.commit("ratio")}
                 aria-invalid={invalid("ratio", ratio) || undefined}
                 aria-describedby={describedBy}
-                className={inputClassName}
+                className={fieldInputClassName}
               />
             )}
           </Field>
@@ -458,7 +460,7 @@ const CedearCalculator = ({ form, rates }: CedearCalculatorProps) => {
                 onBlur={form.commitRate}
                 aria-invalid={rateInvalid || undefined}
                 aria-describedby={`${describedBy} ${id}-origin`}
-                className={inputClassName}
+                className={fieldInputClassName}
               />
             )}
           </Field>
@@ -483,7 +485,7 @@ const CedearCalculator = ({ form, rates }: CedearCalculatorProps) => {
                 onBlur={() => form.commit("mercado")}
                 aria-invalid={invalid("mercado", market) || undefined}
                 aria-describedby={describedBy}
-                className={inputClassName}
+                className={fieldInputClassName}
               />
             )}
           </Field>
@@ -495,11 +497,11 @@ const CedearCalculator = ({ form, rates }: CedearCalculatorProps) => {
 
         <div className="stack-4 border-t border-base-700 pt-5">
           <div className="min-w-0">
-            <span className={`mb-2 block ${labelClassName}`}>
+            <span className={fieldLabelClassName}>
               Precio teórico del CEDEAR
             </span>
             <output
-              className={`${outputClassName} h-16 text-data-display text-primary-text-100`}
+              className={`${mainResultClassName} text-primary-text-100`}
               aria-live="polite"
             >
               {result.theoretical === null ? "s/d" : pesos(result.theoretical)}

@@ -1,17 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
 import { Acronym } from "~/components/ui/Acronym";
-import {
-  UnavailableNotice,
-  UnavailableStatus,
-} from "~/components/ui/UnavailableNotice";
+import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
+import { UnavailableStatus } from "~/components/ui/UnavailableNotice";
 import { Skeleton } from "~/components/ui/Skeleton";
-import { fieldFocusClassName } from "~/components/ui/input-styles";
+import {
+  fieldLabelClassName,
+  helperClassName,
+  inputClassName,
+  mainResultClassName,
+} from "~/components/ui/input-styles";
 import {
   simulateDeposit,
   type DepositInflationComparison,
 } from "~/lib/deposit-inflation";
+import { indicatorSourceUrl } from "~/lib/indicators";
 import { useAnchorHighlight } from "~/lib/use-anchor-highlight";
 
 interface DepositInflationSectionProps {
@@ -54,32 +58,65 @@ const formatMonth = (month: string) =>
 const formatDate = (date: string) =>
   dateLabel.format(new Date(`${date}T12:00:00.000Z`));
 
-const inputClassName = `border-base-700 bg-base-950 text-text-100 h-12 w-full border px-3 font-mono text-body-sm ${fieldFocusClassName}`;
+const linkClassName =
+  "w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline";
 
-const outputClassName =
-  "border-base-700 bg-base-950 font-mono flex items-center overflow-x-auto border px-3 whitespace-nowrap";
-
-interface DepositInflationFrameProps {
-  /** Set when there is nothing to compare; the frame then explains why instead of loading. */
-  notice?: string;
+interface RatesRow {
+  nominal: string;
+  inflation: string;
+  real: string;
+  realNegative: boolean;
 }
 
-/**
- * The comparison's whole layout with its fields disabled, while loading or when there is nothing to compare, so the section keeps the populated geometry.
- */
-const DepositInflationFrame = ({ notice }: DepositInflationFrameProps) => {
+interface DepositInflationViewProps {
+  loading?: boolean;
+  /** The amount and month controls, or their disabled stand-ins. */
+  fields: ReactNode;
+  finalAmount: ReactNode;
+  purchasingPower: ReactNode;
+  /** The month's rates, read into the results' helper lines; `null` reads `s/d` there. */
+  rates: RatesRow | null;
+  /** The footer's line: the reference rate's date, or the status that explains why there is nothing to show, short enough to keep the links beside it. */
+  meta: ReactNode;
+}
+
+/** The comparison's one layout, shared by every state, so the section keeps the populated geometry while loading or without data. */
+const DepositInflationView = ({
+  loading = false,
+  fields,
+  finalAmount,
+  purchasingPower,
+  rates,
+  meta,
+}: DepositInflationViewProps) => {
   const borderClassName = useAnchorHighlight("depositos-e-inflacion");
-  const loading = notice === undefined;
+
+  const figure = (value: ReactNode) =>
+    loading ? <Skeleton className="h-8 w-36" /> : value;
+
+  // Set tight, so the monospace figures do not grow the line they sit in, which would make a line with figures taller than one with `s/d`.
+  const rate = (value: string | undefined, className = "") => (
+    <span className={`font-mono leading-none ${className}`}>
+      {value ?? "s/d"}
+    </span>
+  );
+
+  // Each result's line reads the rate it comes from: the nominal return makes the final balance, and inflation turns it into purchasing power, whose gap to the amount is the real return.
+  const helper = (text: ReactNode) => (
+    <p className={`${helperClassName} min-h-[2lh] xl:min-h-lh`}>
+      {loading ? <Skeleton className="h-lh w-3/4" /> : text}
+    </p>
+  );
 
   return (
     <section
       id="depositos-e-inflacion"
-      className={`border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
+      className={`stack-6 border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
       aria-labelledby="deposit-inflation-title"
       aria-busy={loading || undefined}
     >
-      <div className="mb-5">
-        <p className="mb-2 font-mono text-label-caps text-text-200 uppercase">
+      <div className="stack-2">
+        <p className="font-mono text-label-caps text-text-200 uppercase">
           Análisis histórico · 30 días
         </p>
         <h2
@@ -88,84 +125,103 @@ const DepositInflationFrame = ({ notice }: DepositInflationFrameProps) => {
         >
           Depósito e inflación
         </h2>
-        <p className="mt-1 text-body-sm text-text-200">
+        <p className="max-w-2xl text-body-sm text-text-300">
           Simulación para un mes calendario de 30 días con datos publicados.
         </p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {["Monto simulado en ARS", "Mes de referencia"].map((label, index) => (
-          <div key={label}>
-            <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-              {label}
-            </span>
-            <div className="relative">
-              {index === 0 ? (
-                <input type="number" disabled className={inputClassName} />
-              ) : (
-                <select disabled className={`${inputClassName} themed-select`}>
-                  <option value="" />
-                </select>
-              )}
-              {loading ? (
-                <Skeleton className="pointer-events-none absolute top-4 left-3 h-4 w-28" />
-              ) : null}
-            </div>
-          </div>
-        ))}
-      </div>
-      {/* The simulation's sentence line. */}
-      {loading ? (
-        <p className="mt-5 mb-4 min-h-[2lh] font-mono text-data-label md:min-h-lh">
-          <Skeleton className="h-lh w-2/3" />
-        </p>
-      ) : (
-        <p className="mt-5 mb-4 min-h-[2lh] font-mono text-data-label md:min-h-lh">
-          <UnavailableStatus className="leading-none">
-            {notice}
-          </UnavailableStatus>
-        </p>
-      )}
+
+      <div className="grid gap-4 md:grid-cols-2">{fields}</div>
+
       <div className="grid gap-4 sm:grid-cols-2">
-        {["Saldo final simulado", "Poder de compra equivalente"].map(
-          (label) => (
-            <div key={label}>
-              <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                {label}
-              </span>
-              <div className="flex h-16 items-center border border-base-700 bg-base-950 px-3">
-                {loading ? <Skeleton className="h-8 w-36" /> : null}
-              </div>
-              <p className="mt-2 min-h-[2lh] text-body-sm xl:min-h-lh">
-                {loading ? <Skeleton className="h-lh w-3/4" /> : null}
-              </p>
-            </div>
-          ),
-        )}
-      </div>
-      <div className="mt-5 border-t border-base-700 pt-4">
-        <p className="mb-5 font-mono text-label-caps text-text-200 uppercase">
-          Tasas del período
-        </p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {["Retorno nominal", "Inflación mensual", "Retorno real"].map(
-            (label) => (
-              <div key={label}>
-                <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                  {label}
-                </span>
-                <div className="flex h-12 items-center border border-base-700 bg-base-950 px-3">
-                  {loading ? <Skeleton className="h-5 w-20" /> : null}
-                </div>
-              </div>
-            ),
+        <div className="min-w-0">
+          <span className={fieldLabelClassName}>Saldo final simulado</span>
+          <output
+            className={`${mainResultClassName} text-primary-text-100`}
+            aria-live="polite"
+          >
+            {figure(finalAmount)}
+          </output>
+          {helper(<>Retorno nominal de {rate(rates?.nominal)} en 30 días.</>)}
+        </div>
+        <div className="min-w-0">
+          <span className={fieldLabelClassName}>
+            Poder de compra equivalente
+          </span>
+          <output
+            className={`${mainResultClassName} text-text-100`}
+            aria-live="polite"
+          >
+            {figure(purchasingPower)}
+          </output>
+          {helper(
+            <>
+              Con una inflación de {rate(rates?.inflation)}: retorno real de{" "}
+              {rate(
+                rates?.real,
+                rates?.realNegative ? "text-red-text-400" : "",
+              )}
+              .
+            </>,
           )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
+        {/* One line box in every state: the amber status is set tighter than the date it replaces, so the footer keeps its height. */}
+        <span className="flex min-h-lh items-center">
+          {/* An inline wrapper, so the space after the acronym survives: a flex container drops spaces at the edges of its items. */}
+          {loading ? <Skeleton className="h-3 w-64" /> : <span>{meta}</span>}
+        </span>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <a
+            href={indicatorSourceUrl("deposits-30-days")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClassName}
+          >
+            Serie de depósitos a 30 días
+            <ExternalLinkIcon />
+          </a>
+          <a
+            href={indicatorSourceUrl("inflation-monthly")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClassName}
+          >
+            Serie de inflación mensual
+            <ExternalLinkIcon />
+          </a>
         </div>
       </div>
     </section>
   );
 };
 
-export const DepositInflationLoading = () => <DepositInflationFrame />;
+/** The controls, disabled, for the states without anything to compare: they keep their place and the footer explains the state. */
+const DisabledFields = () =>
+  ["Monto simulado en ARS", "Mes de referencia"].map((label, index) => (
+    <label key={label} className="block min-w-0 p-0">
+      <span className={fieldLabelClassName}>{label}</span>
+      {index === 0 ? (
+        <input type="number" disabled className={inputClassName} />
+      ) : (
+        <select disabled className={`${inputClassName} themed-select`}>
+          <option value="" />
+        </select>
+      )}
+    </label>
+  ));
+
+export const DepositInflationLoading = () => (
+  <DepositInflationView
+    loading
+    fields={<DisabledFields />}
+    finalAmount={null}
+    purchasingPower={null}
+    rates={null}
+    meta={null}
+  />
+);
 
 export const DepositInflationSection = ({
   comparisons,
@@ -210,47 +266,29 @@ export const DepositInflationSection = ({
   const amount = amountText.trim() === "" ? Number.NaN : Number(amountText);
   const estimate = selected ? simulateDeposit(amount, selected) : null;
 
-  // Search's anchor; the frame carries it too.
-  const borderClassName = useAnchorHighlight("depositos-e-inflacion");
-
   if (!comparisons || !available.length)
     return (
-      <DepositInflationFrame
-        notice={
-          !comparisons
-            ? "No fue posible consultar las series necesarias para esta comparación."
-            : "No hay meses de 30 días con inflación y una tasa previa reciente para comparar."
+      <DepositInflationView
+        fields={<DisabledFields />}
+        finalAmount="s/d"
+        purchasingPower="s/d"
+        rates={null}
+        meta={
+          <UnavailableStatus className="leading-none">
+            {!comparisons
+              ? "No fue posible consultar las series."
+              : "No hay meses comparables publicados."}
+          </UnavailableStatus>
         }
       />
     );
 
   return (
-    <section
-      id="depositos-e-inflacion"
-      className={`border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
-      aria-labelledby="deposit-inflation-title"
-    >
-      <div className="mb-5">
-        <p className="mb-2 font-mono text-label-caps text-text-200 uppercase">
-          Análisis histórico · 30 días
-        </p>
-        <h2
-          id="deposit-inflation-title"
-          className="font-heading text-headline-md text-text-100"
-        >
-          Depósito e inflación
-        </h2>
-        <p className="mt-1 text-body-sm text-text-200">
-          Simulación para un mes calendario de 30 días con datos publicados.
-        </p>
-      </div>
-
-      <>
-        <div className="grid gap-4 md:grid-cols-2">
+    <DepositInflationView
+      fields={
+        <>
           <label className="block min-w-0 p-0">
-            <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-              Monto simulado en ARS
-            </span>
+            <span className={fieldLabelClassName}>Monto simulado en ARS</span>
             <input
               type="number"
               inputMode="decimal"
@@ -263,9 +301,7 @@ export const DepositInflationSection = ({
             />
           </label>
           <label className="block min-w-0 p-0">
-            <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-              Mes de referencia
-            </span>
+            <span className={fieldLabelClassName}>Mes de referencia</span>
             <select
               value={selectedMonth}
               onChange={(event) => {
@@ -281,88 +317,34 @@ export const DepositInflationSection = ({
               ))}
             </select>
           </label>
-        </div>
-        {selected && estimate ? (
-          <div className="mt-5">
-            <p className="mb-4 min-h-[2lh] font-mono text-data-label text-text-400 md:min-h-lh">
-              Simulación para {pesos.format(amount)} · <Acronym term="TNA" /> de
-              referencia publicada el {formatDate(selected.rateDate)}.
-            </p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="min-w-0">
-                <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                  Saldo final simulado
-                </span>
-                <output
-                  className={`${outputClassName} h-16 text-data-display text-primary-text-100`}
-                  aria-live="polite"
-                >
-                  {pesos.format(estimate.finalAmount)}
-                </output>
-                <p className="mt-2 min-h-[2lh] text-body-sm text-text-400 xl:min-h-lh">
-                  Monto nominal al final de 30 días.
-                </p>
-              </div>
-              <div className="min-w-0">
-                <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                  Poder de compra equivalente
-                </span>
-                <output
-                  className={`${outputClassName} h-16 text-data-display text-text-100`}
-                  aria-live="polite"
-                >
-                  {pesos.format(estimate.initialMonthPurchasingPower)}
-                </output>
-                <p className="mt-2 min-h-[2lh] text-body-sm text-text-400 xl:min-h-lh">
-                  Valor expresado en pesos del inicio de{" "}
-                  {formatMonth(selected.month)}.
-                </p>
-              </div>
-            </div>
-            <div className="mt-5 border-t border-base-700 pt-4">
-              <p className="mb-5 font-mono text-label-caps text-text-200 uppercase">
-                Tasas del período
-              </p>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="min-w-0">
-                  <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                    Retorno nominal
-                  </span>
-                  <output
-                    className={`${outputClassName} h-12 text-body-lg text-primary-text-100`}
-                  >
-                    {signedPercent.format(selected.nominalReturnPercent)}%
-                  </output>
-                </div>
-                <div className="min-w-0">
-                  <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                    Inflación mensual
-                  </span>
-                  <output
-                    className={`${outputClassName} h-12 text-body-lg text-text-100`}
-                  >
-                    {percent.format(selected.inflation)}%
-                  </output>
-                </div>
-                <div className="min-w-0">
-                  <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                    Retorno real
-                  </span>
-                  <output
-                    className={`${outputClassName} h-12 text-body-lg ${selected.realReturnPercent < 0 ? "text-red-text-400" : "text-text-100"}`}
-                  >
-                    {signedPercent.format(selected.realReturnPercent)}%
-                  </output>
-                </div>
-              </div>
-            </div>
-          </div>
+        </>
+      }
+      finalAmount={estimate ? pesos.format(estimate.finalAmount) : "s/d"}
+      purchasingPower={
+        estimate ? pesos.format(estimate.initialMonthPurchasingPower) : "s/d"
+      }
+      rates={
+        selected
+          ? {
+              nominal: `${signedPercent.format(selected.nominalReturnPercent)}%`,
+              inflation: `${percent.format(selected.inflation)}%`,
+              real: `${signedPercent.format(selected.realReturnPercent)}%`,
+              realNegative: selected.realReturnPercent < 0,
+            }
+          : null
+      }
+      meta={
+        selected && estimate ? (
+          <>
+            <Acronym term="TNA" /> de referencia del{" "}
+            {formatDate(selected.rateDate)}
+          </>
         ) : (
-          <UnavailableNotice className="mt-4">
-            Introduzca un monto mayor que cero para realizar la comparación.
-          </UnavailableNotice>
-        )}
-      </>
-    </section>
+          <UnavailableStatus className="leading-none">
+            Introduzca un monto mayor que cero.
+          </UnavailableStatus>
+        )
+      }
+    />
   );
 };

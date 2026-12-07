@@ -15,7 +15,10 @@ import {
 import { Acronym } from "~/components/ui/Acronym";
 import { Button } from "~/components/ui/Button";
 import { Checkbox } from "~/components/ui/Checkbox";
-import { fieldFocusClassName } from "~/components/ui/input-styles";
+import {
+  fieldLabelClassName as labelClassName,
+  inputClassName as fieldClassName,
+} from "~/components/ui/input-styles";
 import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
 import { ReservedWidth } from "~/components/ui/ReservedWidth";
 import {
@@ -52,11 +55,6 @@ import {
 
 const tabClassName =
   "font-mono text-label-caps shrink-0 border-b-2 px-2 sm:px-4 py-3 uppercase motion-safe:transition-colors focus-visible:outline-none";
-
-const fieldClassName = `border-base-700 bg-base-950 text-text-100 h-12 w-full border px-3 font-mono text-body-sm ${fieldFocusClassName}`;
-
-const labelClassName =
-  "mb-2 block font-mono text-data-label text-text-200 uppercase";
 
 const textCellClassName =
   "px-4 text-left text-body-sm whitespace-nowrap text-text-300";
