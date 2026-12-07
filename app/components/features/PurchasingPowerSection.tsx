@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
-import { Acronym } from "~/components/ui/Acronym";
-import {
-  UnavailableNotice,
-  UnavailableStatus,
-} from "~/components/ui/UnavailableNotice";
+import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
+import { UnavailableStatus } from "~/components/ui/UnavailableNotice";
 import { Skeleton } from "~/components/ui/Skeleton";
-import { fieldFocusClassName } from "~/components/ui/input-styles";
-import type { IndicatorPoint } from "~/lib/indicators";
+import {
+  fieldLabelClassName,
+  inputClassName,
+  resultClassName,
+} from "~/components/ui/input-styles";
+import { indicatorSourceUrl, type IndicatorPoint } from "~/lib/indicators";
 import { calculatePurchasingPower } from "~/lib/purchasing-power";
 import { useAnchorHighlight } from "~/lib/use-anchor-highlight";
 
@@ -33,77 +34,118 @@ const monthLabel = new Intl.DateTimeFormat("es-AR", {
 const formatMonth = (month: string) =>
   monthLabel.format(new Date(`${month}-01T12:00:00.000Z`));
 
-const inputClassName = `border-base-700 bg-base-950 text-text-100 h-12 w-full border px-3 font-mono text-body-sm ${fieldFocusClassName}`;
+const linkClassName =
+  "w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline";
 
-/** The calculator's fields, disabled, for the states without a usable history: the controls keep their place and the result line explains the state. */
-const DisabledFields = ({ loading }: { loading: boolean }) => (
-  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
-    {["Monto original en ARS", "Mes de origen", "Monto equivalente"].map(
-      (label, index) => (
-        <div
-          key={label}
-          className={index === 2 ? "md:col-span-2 xl:col-span-1" : ""}
-        >
-          <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-            {label}
-          </span>
-          <div className="relative">
-            {index === 0 ? (
-              <input type="number" disabled className={inputClassName} />
-            ) : index === 1 ? (
-              <select disabled className={`${inputClassName} themed-select`}>
-                <option value="" />
-              </select>
-            ) : (
-              <output className="flex h-12 items-center border border-base-700 bg-base-950 px-3" />
-            )}
-            {loading ? (
-              <Skeleton className="pointer-events-none absolute top-4 left-3 h-4 w-28" />
-            ) : null}
-          </div>
-        </div>
-      ),
-    )}
-  </div>
-);
+interface PurchasingPowerViewProps {
+  loading?: boolean;
+  /** The amount and month controls, or their disabled stand-ins. */
+  fields: ReactNode;
+  /** The month the equivalent amount is expressed in, the latest published. */
+  latestMonth: string | null;
+  result: ReactNode;
+  /** The sentence that reads the result, or the status that explains why there is none. */
+  sentence: ReactNode;
+}
 
-const SectionHeader = () => (
-  <div className="mb-5">
-    <p className="mb-2 font-mono text-label-caps text-text-200 uppercase">
-      Análisis histórico · <Acronym term="IPC" />
-    </p>
-    <h2
-      id="purchasing-power-title"
-      className="font-heading text-headline-md text-text-100"
-    >
-      Poder adquisitivo
-    </h2>
-    <p className="mt-1 text-body-sm text-text-200">
-      Equivalencia de un monto anterior según la inflación publicada.
-    </p>
-  </div>
-);
-
-export const PurchasingPowerLoading = () => {
+/** The calculator's one layout, shared by every state, so the section keeps the populated geometry while loading or without a usable history. */
+const PurchasingPowerView = ({
+  loading = false,
+  fields,
+  latestMonth,
+  result,
+  sentence,
+}: PurchasingPowerViewProps) => {
   const borderClassName = useAnchorHighlight("poder-adquisitivo");
 
   return (
     <section
       id="poder-adquisitivo"
-      className={`border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
+      className={`stack-6 border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
       aria-labelledby="purchasing-power-title"
-      aria-busy="true"
+      aria-busy={loading || undefined}
     >
-      <SectionHeader />
-      <DisabledFields loading />
-      {/* The result sentence's line. */}
-      <div className="mt-4 min-h-[4lh] text-body-sm md:min-h-[2lh]">
-        <Skeleton className="h-lh w-full max-w-xl" />
-        <Skeleton className="h-lh w-1/2" />
+      <div className="stack-2">
+        <h2
+          id="purchasing-power-title"
+          className="font-heading text-headline-md text-text-100"
+        >
+          Poder adquisitivo
+        </h2>
+        <p className="max-w-2xl text-body-sm text-text-300">
+          Equivalencia de un monto anterior según la inflación publicada.
+        </p>
+      </div>
+
+      <div className="stack-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
+          {fields}
+          <div className="min-w-0 md:col-span-2 xl:col-span-1">
+            <span className={fieldLabelClassName}>
+              Monto equivalente
+              {latestMonth ? ` · ${formatMonth(latestMonth)}` : ""}
+            </span>
+            <output
+              className={`${resultClassName} text-primary-text-100`}
+              aria-live="polite"
+            >
+              {loading ? <Skeleton className="h-5 w-28" /> : result}
+            </output>
+          </div>
+        </div>
+
+        {/* Four lines on a phone and two from `md`, in every state, as the sentence wraps. */}
+        <div className="min-h-[4lh] text-body-sm text-text-300 md:min-h-[2lh]">
+          {loading ? (
+            <>
+              <Skeleton className="h-lh w-full max-w-xl" />
+              <Skeleton className="h-lh w-1/2" />
+            </>
+          ) : (
+            <p>{sentence}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
+        <a
+          href={indicatorSourceUrl("inflation-monthly")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={linkClassName}
+        >
+          Serie de inflación mensual
+          <ExternalLinkIcon />
+        </a>
       </div>
     </section>
   );
 };
+
+/** The controls, disabled, for the states without a usable history: they keep their place and the sentence line explains the state. */
+const DisabledFields = () =>
+  ["Monto original en ARS", "Mes de origen"].map((label, index) => (
+    <label key={label} className="block min-w-0 p-0">
+      <span className={fieldLabelClassName}>{label}</span>
+      {index === 0 ? (
+        <input type="number" disabled className={inputClassName} />
+      ) : (
+        <select disabled className={`${inputClassName} themed-select`}>
+          <option value="" />
+        </select>
+      )}
+    </label>
+  ));
+
+export const PurchasingPowerLoading = () => (
+  <PurchasingPowerView
+    loading
+    fields={<DisabledFields />}
+    latestMonth={null}
+    result={null}
+    sentence={null}
+  />
+);
 
 export const PurchasingPowerSection = ({
   history,
@@ -155,95 +197,76 @@ export const PurchasingPowerSection = ({
     ? calculatePurchasingPower(amount, selectedMonth, history ?? [])
     : null;
 
-  // Search's anchor; the loading state carries it too, since it has no heading id.
-  const borderClassName = useAnchorHighlight("poder-adquisitivo");
+  if (!history || !eligibleMonths.length)
+    return (
+      <PurchasingPowerView
+        fields={<DisabledFields />}
+        latestMonth={latestMonth ?? null}
+        result="s/d"
+        sentence={
+          <UnavailableStatus>
+            {!history
+              ? "No fue posible consultar el historial de inflación."
+              : "Se necesitan al menos dos meses publicados para realizar esta comparación."}
+          </UnavailableStatus>
+        }
+      />
+    );
 
   return (
-    <section
-      id="poder-adquisitivo"
-      className={`border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
-      aria-labelledby="purchasing-power-title"
-    >
-      <SectionHeader />
-
-      {!history || !eligibleMonths.length ? (
+    <PurchasingPowerView
+      fields={
         <>
-          <DisabledFields loading={false} />
-          {/* The result sentence's line. */}
-          <p className="mt-4 min-h-[4lh] text-body-sm md:min-h-[2lh]">
-            <UnavailableStatus>
-              {!history
-                ? "No fue posible consultar el historial de inflación."
-                : "Se necesitan al menos dos meses publicados para realizar esta comparación."}
-            </UnavailableStatus>
-          </p>
+          <label className="block min-w-0 p-0">
+            <span className={fieldLabelClassName}>Monto original en ARS</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0.01"
+              step="any"
+              value={amountText}
+              onChange={(event) => setAmountText(event.target.value)}
+              onBlur={() => updateUrl(amountText, selectedMonth)}
+              className={inputClassName}
+            />
+          </label>
+          <label className="block min-w-0 p-0">
+            <span className={fieldLabelClassName}>Mes de origen</span>
+            <select
+              value={selectedMonth}
+              onChange={(event) => {
+                setSelectedMonth(event.target.value);
+                updateUrl(amountText, event.target.value);
+              }}
+              className={`${inputClassName} themed-select`}
+            >
+              {eligibleMonths.map((month) => (
+                <option key={month} value={month}>
+                  {formatMonth(month)}
+                </option>
+              ))}
+            </select>
+          </label>
         </>
-      ) : (
-        <>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
-            <label className="block min-w-0 p-0">
-              <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                Monto original en ARS
-              </span>
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                step="any"
-                value={amountText}
-                onChange={(event) => setAmountText(event.target.value)}
-                onBlur={() => updateUrl(amountText, selectedMonth)}
-                className={inputClassName}
-              />
-            </label>
-            <label className="block min-w-0 p-0">
-              <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-                Mes de origen
-              </span>
-              <select
-                value={selectedMonth}
-                onChange={(event) => {
-                  setSelectedMonth(event.target.value);
-                  updateUrl(amountText, event.target.value);
-                }}
-                className={`${inputClassName} themed-select`}
-              >
-                {eligibleMonths.map((month) => (
-                  <option key={month} value={month}>
-                    {formatMonth(month)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="min-w-0 md:col-span-2 xl:col-span-1">
-              <span className="mx-auto mb-2 block w-fit max-w-full text-center font-mono text-data-label text-text-200 uppercase">
-                Monto equivalente ·{" "}
-                {latestMonth ? formatMonth(latestMonth) : "s/d"}
-              </span>
-              <output
-                className="flex h-12 items-center justify-center overflow-x-auto border border-base-700 bg-base-950 px-3 font-mono text-body-lg whitespace-nowrap text-primary-text-100"
-                aria-live="polite"
-              >
-                {result ? pesos.format(result.adjustedAmount) : "s/d"}
-              </output>
-            </div>
-          </div>
-          {result ? (
-            <p className="mt-4 min-h-[4lh] text-body-sm text-text-300 md:min-h-[2lh]">
-              {pesos.format(amount)} de {formatMonth(result.fromMonth)} conserva
-              aproximadamente el {percent.format(result.retainedPercent)}% de su
-              poder de compra si se mantiene como efectivo hasta{" "}
-              {formatMonth(result.throughMonth)}.
-            </p>
-          ) : (
-            <UnavailableNotice className="mt-4">
-              {Number.isFinite(amount) && amount > 0
-                ? "No hay una secuencia mensual completa para calcular este período."
-                : "Introduzca un monto mayor que cero para realizar la estimación."}
-            </UnavailableNotice>
-          )}
-        </>
-      )}
-    </section>
+      }
+      latestMonth={latestMonth ?? null}
+      result={result ? pesos.format(result.adjustedAmount) : "s/d"}
+      sentence={
+        result ? (
+          <>
+            {pesos.format(amount)} de {formatMonth(result.fromMonth)} conserva
+            aproximadamente el {percent.format(result.retainedPercent)}% de su
+            poder de compra si se mantiene como efectivo hasta{" "}
+            {formatMonth(result.throughMonth)}.
+          </>
+        ) : (
+          <UnavailableStatus>
+            {Number.isFinite(amount) && amount > 0
+              ? "No hay una secuencia mensual completa para calcular este período."
+              : "Introduzca un monto mayor que cero para realizar la estimación."}
+          </UnavailableStatus>
+        )
+      }
+    />
   );
 };

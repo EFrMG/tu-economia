@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -26,7 +27,25 @@ export interface HistoryPoint {
   values: Record<string, number | null>;
   /** Lines shown under the values in the tooltip, such as a provisional mark; a point with any is drawn with a hollow dot. */
   remarks?: readonly string[];
+  /** The low and high ends of the chart's band at this point; absent or `null` leaves the band open. */
+  range?: readonly [number, number] | null;
 }
+
+/** A shaded range drawn under the lines from each point's `range`, such as the middle half of a survey's answers; it is named in the legend. */
+export interface HistoryBand {
+  label: string;
+  /** A palette CSS variable; the band takes it at low opacity. */
+  fill: string;
+  textClassName: string;
+}
+
+/** The band as a legend entry, for a section that renders the legend on its own while the chart loads. */
+export const bandLegend = (band: HistoryBand): HistorySeries => ({
+  key: "range",
+  label: band.label,
+  stroke: band.fill,
+  textClassName: band.textClassName,
+});
 
 interface HistoryChartProps {
   points: HistoryPoint[];
@@ -46,6 +65,7 @@ interface HistoryChartProps {
   referenceY?: number;
   /** Options that change what the plot shows, such as its period, placed on the legend's line. */
   controls?: ReactNode;
+  band?: HistoryBand;
   className?: string;
 }
 
@@ -87,7 +107,10 @@ const HistoryLegend = ({
   </div>
 );
 
-type ChartRow = Record<string, string | number | null | readonly string[]> & {
+type ChartRow = Record<
+  string,
+  string | number | null | readonly string[] | readonly [number, number]
+> & {
   x: string;
   remarks: readonly string[];
 };
@@ -160,12 +183,14 @@ const HistoryChart = ({
   fromZero = false,
   referenceY,
   controls,
+  band,
   className = "h-64",
 }: HistoryChartProps) => {
   const rows: ChartRow[] = points.map((point) => ({
     ...point.values,
     x: point.x,
     remarks: point.remarks ?? [],
+    range: point.range ?? null,
   }));
 
   const counts = new Map(
@@ -182,9 +207,13 @@ const HistoryChart = ({
   return (
     <div>
       <HistoryLegend
-        series={series}
+        series={band ? [...series, bandLegend(band)] : series}
         controls={controls}
-        emptyKeys={emptyKeys}
+        emptyKeys={
+          band && !points.some((point) => point.range)
+            ? [...emptyKeys, "range"]
+            : emptyKeys
+        }
       />
 
       <div className={`w-full ${className}`} aria-hidden="true">
@@ -193,7 +222,7 @@ const HistoryChart = ({
           height="100%"
           initialDimension={{ width: 320, height: 256 }}
         >
-          <LineChart
+          <ComposedChart
             data={rows}
             margin={{ top: 8, right: 24, left: 0, bottom: 0 }}
             accessibilityLayer={false}
@@ -236,6 +265,19 @@ const HistoryChart = ({
               cursor={{ stroke: "var(--color-base-700)", strokeWidth: 1 }}
               isAnimationActive={false}
             />
+            {band ? (
+              <Area
+                type="monotone"
+                dataKey="range"
+                name={band.label}
+                stroke="none"
+                fill={band.fill}
+                fillOpacity={0.18}
+                activeDot={false}
+                isAnimationActive={false}
+                connectNulls={false}
+              />
+            ) : null}
             {series.map((entry) => (
               <Line
                 key={entry.key}
@@ -275,7 +317,7 @@ const HistoryChart = ({
                 connectNulls={false}
               />
             ))}
-          </LineChart>
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
 

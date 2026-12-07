@@ -22,7 +22,10 @@ export interface RatesPanelData<Product> extends RatesPage<Product> {
   builtOn: string;
 }
 
-export function getLoanPage(filters: LoanFilters): RatesPanelData<LoanProduct> {
+export function getLoanPage(
+  filters: LoanFilters,
+  compare: readonly number[] | null = null,
+): RatesPanelData<LoanProduct> {
   const lenders = bestPerLender(
     dataset.loans.filter((row) => loanMatches(row, filters)),
     (row) => row.cft,
@@ -30,13 +33,14 @@ export function getLoanPage(filters: LoanFilters): RatesPanelData<LoanProduct> {
   );
 
   return {
-    ...paginate(lenders, filters.pagina),
+    ...paginate(lenders, filters.pagina, compare),
     builtOn: dataset.builtOn,
   };
 }
 
 export function getMortgagePage(
   filters: MortgageFilters,
+  compare: readonly number[] | null = null,
 ): RatesPanelData<MortgageProduct> {
   const lenders = bestPerLender(
     dataset.mortgages.filter((row) => mortgageMatches(row, filters)),
@@ -45,12 +49,15 @@ export function getMortgagePage(
   );
 
   return {
-    ...paginate(lenders, filters.pagina),
+    ...paginate(lenders, filters.pagina, compare),
     builtOn: dataset.builtOn,
   };
 }
 
-export function getCardPage(filters: CardFilters): RatesPanelData<CardProduct> {
+export function getCardPage(
+  filters: CardFilters,
+  compare: readonly number[] | null = null,
+): RatesPanelData<CardProduct> {
   const lenders = bestPerLender(
     dataset.cards.filter((row) => cardMatches(row, filters)),
     (row) => row.financingTea,
@@ -58,7 +65,7 @@ export function getCardPage(filters: CardFilters): RatesPanelData<CardProduct> {
   );
 
   return {
-    ...paginate(lenders, filters.pagina),
+    ...paginate(lenders, filters.pagina, compare),
     builtOn: dataset.builtOn,
   };
 }

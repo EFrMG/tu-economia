@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 
 import { Button } from "~/components/ui/Button";
+import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
 import {
   ActionForm,
   MoneyInput,
@@ -97,7 +98,7 @@ export const FinanceMonthBar = ({
             <MdChevronLeft aria-hidden="true" />
           </Link>
           <span className="stack-2 min-w-32 text-center">
-            <span className="block font-mono text-data-label text-text-100 capitalize">
+            <span className="block font-mono text-data-label text-text-100 first-letter:uppercase">
               {monthLabel(month)}
             </span>
             {month === currentMonth ? null : (
@@ -120,8 +121,13 @@ export const FinanceMonthBar = ({
           </Link>
         </nav>
 
-        {/* Like the tabs, the figures scroll sideways below `lg`; from `lg` the wrapper dissolves so they join the grid row beside the month. Horizontal scrolling forces an overflow box on both axes, so the vertical one is clipped explicitly. */}
-        <div className="flex gap-px overflow-x-auto overflow-y-hidden lg:contents">
+        {/* Like the tabs, the figures scroll sideways below `lg`; from `lg` the wrappers dissolve so they join the grid row beside the month, and the fade leaves with them. */}
+        <HorizontalScroll
+          fade="surface"
+          frameClassName="lg:contents"
+          className="flex gap-px overflow-y-hidden lg:contents"
+          fadeClassName="lg:hidden"
+        >
           {hasSalary ? (
             <div className={cellClassName}>
               <div className="flex items-center justify-between gap-2 whitespace-nowrap">
@@ -165,7 +171,7 @@ export const FinanceMonthBar = ({
               </span>
             </div>
           ))}
-        </div>
+        </HorizontalScroll>
       </div>
 
       {hasSalary && editingSalary ? (

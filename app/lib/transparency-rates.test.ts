@@ -11,6 +11,7 @@ import {
   mortgageMatches,
   paginate,
   parseCardFilters,
+  parseCompare,
   parseLoanFilters,
   parseMortgageFilters,
   ratesSearch,
@@ -167,6 +168,29 @@ describe("rates filters in the URL", () => {
       "panel=hipotecarios&perfil=empleados-publicos&destino=vivienda-unica&plazo=300",
     );
   });
+
+  it("reads selected lenders from the canonical list or a form's repeated parameter, deduplicated and in code order", () => {
+    expect(parseCompare(new URLSearchParams("comparar=345,12,345"))).toEqual([
+      12, 345,
+    ]);
+
+    expect(
+      parseCompare(new URLSearchParams("comparar=9&comparar=x&comparar=3")),
+    ).toEqual([3, 9]);
+
+    expect(parseCompare(new URLSearchParams("comparar=-1,abc"))).toBeNull();
+    expect(parseCompare(new URLSearchParams("panel=tarjetas"))).toBeNull();
+  });
+
+  it("writes the selected lenders last", () => {
+    expect(
+      ratesSearch("prestamos", { ...noFilters, plazo: 12 }, [3, 9]).toString(),
+    ).toBe("panel=prestamos&plazo=12&comparar=3%2C9");
+
+    expect(ratesSearch("prestamos", noFilters, []).toString()).toBe(
+      "panel=prestamos",
+    );
+  });
 });
 
 describe("matching products", () => {
@@ -317,6 +341,32 @@ describe("one row per lender", () => {
       pages: 1,
       lenders: 0,
       products: 0,
+    });
+  });
+
+  it("shows the selected lenders that match on one page, in cost order, and pages again when none match", () => {
+    const lenders = bestPerLender(
+      Array.from({ length: RATES_PAGE_SIZE + 3 }, (_, index) =>
+        loan({ entityCode: index, entity: `E${index}`, cft: 100 - index }),
+      ),
+      (row) => row.cft,
+      (row) => row.tea,
+    );
+
+    const compared = paginate(lenders, 2, [2, 14, 999]);
+
+    expect(compared).toMatchObject({
+      page: 1,
+      pages: 1,
+      lenders: RATES_PAGE_SIZE + 3,
+      compare: [2, 14],
+    });
+    expect(compared.rows.map((row) => row.best.entityCode)).toEqual([14, 2]);
+
+    expect(paginate(lenders, 2, [999])).toMatchObject({
+      page: 2,
+      pages: 2,
+      compare: null,
     });
   });
 });

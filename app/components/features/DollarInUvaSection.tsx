@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
-import { Acronym } from "~/components/ui/Acronym";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
 import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
 import {
@@ -153,9 +152,6 @@ const DollarInUvaSection = ({ data }: DollarInUvaSectionProps) => {
       aria-busy={loading || undefined}
     >
       <div className="stack-2">
-        <p className="font-mono text-label-caps text-text-200 uppercase">
-          Dólar mayorista · <Acronym term="UVA" /> · BCRA
-        </p>
         <h2
           id="dolar-en-uva"
           className="font-heading text-headline-md text-text-100"

@@ -5,6 +5,7 @@ import { StaleNotice } from "~/components/features/EquityMarketStrip";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { TrendIndicator } from "~/components/ui/TrendIndicator";
 import { UnavailableNotice } from "~/components/ui/UnavailableNotice";
+import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
 import {
   CEDEAR_ROW_LIMIT,
   LEADER_SKELETON_ROWS,
@@ -50,8 +51,7 @@ export const EquityPanelSwitch = ({ bymaEnabled }: EquityPanelSwitchProps) => {
 
   return (
     <nav aria-label="Paneles de Acciones" className="border-b border-base-700">
-      {/* Horizontal scrolling forces an overflow box on both axes, so the vertical one is clipped explicitly. */}
-      <div className="flex overflow-x-auto overflow-y-hidden">
+      <HorizontalScroll fade="base" className="flex overflow-y-hidden">
         {panels.map((item) => (
           <Link
             key={item.id}
@@ -63,7 +63,7 @@ export const EquityPanelSwitch = ({ bymaEnabled }: EquityPanelSwitchProps) => {
             {item.label}
           </Link>
         ))}
-      </div>
+      </HorizontalScroll>
     </nav>
   );
 };
@@ -149,6 +149,8 @@ interface TableFrameProps {
   notes?: ReactNode;
   /** Caps the table's height and scrolls it inside the frame; its headers should be pinned. */
   scrollable?: boolean;
+  /** On the section, such as a named `group` its controls style themselves from. */
+  className?: string;
 }
 
 /** Shared chrome of both panels: heading and data time, notices, a labelled keyboard-scrollable table region, and the notes. */
@@ -163,6 +165,7 @@ export const TableFrame = ({
   body,
   notes,
   scrollable = false,
+  className = "",
 }: TableFrameProps) => {
   // A search result opens at the section, but the table's frame is the bordered element, so it carries the highlight.
   const borderClassName = useAnchorHighlight(id);
@@ -170,7 +173,7 @@ export const TableFrame = ({
   return (
     <section
       id={id}
-      className="stack-4 min-w-0"
+      className={`stack-4 min-w-0 ${className}`}
       aria-labelledby={`${id}-title`}
       aria-busy={loading}
     >
@@ -187,19 +190,22 @@ export const TableFrame = ({
         >
           {title}
         </h2>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-data-label text-text-400">
+        {/* `ml-auto` keeps it right-aligned when it wraps under the title. */}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-6 gap-y-2 font-mono text-data-label text-text-400">
           {meta}
         </div>
       </div>
 
       {notices}
 
-      {/* Focusable so keyboard users can scroll the columns that do not fit; the caption names the region. */}
-      <div
+      {/* Focusable so keyboard users can scroll the columns that do not fit; the caption names the region. The border sits on the frame, so the fade stays inside it. */}
+      <HorizontalScroll
+        fade="surface"
         role="region"
         aria-labelledby={`${id}-caption`}
         tabIndex={0}
-        className={`min-w-0 overflow-x-auto border bg-surface-950 motion-safe:transition-colors ${borderClassName} ${scrollable ? "max-h-128 overflow-y-auto" : "overflow-y-hidden"}`}
+        frameClassName={`border bg-surface-950 motion-safe:transition-colors ${borderClassName}`}
+        className={`@container ${scrollable ? "max-h-128 overflow-y-auto" : "overflow-y-hidden"}`}
       >
         <table className="w-full min-w-max border-collapse">
           <caption id={`${id}-caption`} className="sr-only">
@@ -208,7 +214,7 @@ export const TableFrame = ({
           {head}
           <tbody>{body}</tbody>
         </table>
-      </div>
+      </HorizontalScroll>
 
       {notes ? (
         <div className="stack-2 text-body-sm text-text-400">{notes}</div>
@@ -257,14 +263,22 @@ interface UnavailableBodyProps {
   children: ReactNode;
 }
 
+/**
+ * For the content of a row that spans the whole table: it keeps to the visible width of the frame and stays there while the columns scroll, instead of centering on a table
+ * wider than the screen. `cqw` measures the frame's scroller, which `TableFrame` makes a size container.
+ */
+export const fullRowClassName = "sticky left-0 w-[100cqw] p-4";
+
 /** A single row with the notice: the table keeps its header and frame, without empty rows standing in for missing data. */
 export const UnavailableBody = ({
   columns,
   children,
 }: UnavailableBodyProps) => (
   <tr>
-    <td colSpan={columns} className="p-4">
-      <UnavailableNotice>{children}</UnavailableNotice>
+    <td colSpan={columns} className="p-0">
+      <div className={fullRowClassName}>
+        <UnavailableNotice>{children}</UnavailableNotice>
+      </div>
     </td>
   </tr>
 );

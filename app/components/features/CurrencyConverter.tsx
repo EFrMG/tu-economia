@@ -4,7 +4,11 @@ import { MdSwapHoriz } from "react-icons/md";
 import { RATE_PRESENTATION } from "~/components/features/rate-presentation";
 import { UnavailableStatus } from "~/components/ui/UnavailableNotice";
 import { Skeleton } from "~/components/ui/Skeleton";
-import { fieldFocusClassName } from "~/components/ui/input-styles";
+import {
+  fieldLabelClassName,
+  inputClassName,
+  resultClassName,
+} from "~/components/ui/input-styles";
 import {
   convertCurrency,
   type ConversionDirection,
@@ -17,8 +21,6 @@ interface CurrencyConverterProps {
   rates: ExchangeRate[];
   loading?: boolean;
 }
-
-const inputClassName = `border-base-700 bg-base-950 text-text-100 h-12 w-full border px-3 font-mono text-body-sm disabled:cursor-not-allowed disabled:opacity-50 ${fieldFocusClassName}`;
 
 const CurrencyConverter = ({
   rates,
@@ -62,14 +64,14 @@ const CurrencyConverter = ({
       className={`border bg-surface-950 p-4 motion-safe:transition-colors sm:p-5 ${borderClassName}`}
       aria-labelledby="currency-converter-title"
     >
-      <div className="mb-5">
+      <div className="mb-6 stack-2">
         <h2
           id="currency-converter-title"
           className="font-heading text-headline-md text-text-100"
         >
           Conversor rápido
         </h2>
-        <p className="mt-1 text-body-sm text-text-200">
+        <p className="max-w-2xl text-body-sm text-text-300">
           Estimación según la cotización seleccionada.
         </p>
       </div>
@@ -77,9 +79,7 @@ const CurrencyConverter = ({
       {/* The form stays in place when quotes are unavailable, so the section never changes height. */}
       <div className="currency-converter-grid grid gap-4 md:items-end">
         <label className="block min-w-0 p-0">
-          <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-            Cotización
-          </span>
+          <span className={fieldLabelClassName}>Cotización</span>
           <select
             disabled={controlsDisabled}
             value={activeCasa}
@@ -111,9 +111,7 @@ const CurrencyConverter = ({
         </button>
 
         <label className="block min-w-0 p-0">
-          <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
-            Monto en {sourceCurrency}
-          </span>
+          <span className={fieldLabelClassName}>Monto en {sourceCurrency}</span>
           <input
             disabled={controlsDisabled}
             type="number"
@@ -127,11 +125,11 @@ const CurrencyConverter = ({
         </label>
 
         <div className="min-w-0 md:col-span-3 xl:col-span-1">
-          <span className="mb-2 block font-mono text-data-label text-text-200 uppercase">
+          <span className={fieldLabelClassName}>
             Resultado estimado en {targetCurrency}
           </span>
           <output
-            className="flex h-12 items-center overflow-x-auto border border-base-700 bg-base-950 px-3 font-mono text-body-lg whitespace-nowrap text-primary-text-100"
+            className={`${resultClassName} text-primary-text-100`}
             aria-live="polite"
           >
             {loading ? (

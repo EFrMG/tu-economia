@@ -4,7 +4,8 @@ import { useFetcher } from "react-router";
 import { money } from "~/components/features/FinanceFields";
 import { Button } from "~/components/ui/Button";
 import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
-import { MdAdd, MdCheck } from "react-icons/md";
+import { RouteFooter } from "~/components/ui/RouteFooter";
+import { MdAdd, MdCheck, MdClose } from "react-icons/md";
 import { fieldFocusClassName } from "~/components/ui/input-styles";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { UnavailableStatus } from "~/components/ui/UnavailableNotice";
@@ -153,9 +154,9 @@ const PriceRow = ({
           type="button"
           onClick={onRemove}
           aria-label={`Quitar ${product.name}`}
-          className="flex size-10 shrink-0 items-center justify-center font-mono text-body-lg text-text-400 focus-visible:outline-none hocus:bg-surface-900/80 hocus:text-text-100"
+          className="flex size-10 shrink-0 items-center justify-center text-body-lg text-text-400 focus-visible:outline-none hocus:bg-surface-900/80 hocus:text-text-100"
         >
-          <span aria-hidden="true">✕</span>
+          <MdClose aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -538,7 +539,7 @@ export const FinancePricesTab = () => {
   const products = preferences?.products ?? defaultPricePreferences().products;
 
   return (
-    <section aria-labelledby="prices-title" className="stack-10">
+    <section aria-labelledby="prices-title" className="stack-10 grow">
       <div className="stack-2">
         <h2
           id="prices-title"
@@ -640,8 +641,8 @@ export const FinancePricesTab = () => {
         <BasketPicker favoriteIds={favoriteIds} onToggle={toggleProduct} />
       ) : null}
 
-      <footer className="stack-2 border-t border-base-700 pt-4 text-center text-body-sm text-text-400">
-        <p className="mx-auto">
+      <RouteFooter>
+        <p>
           Fuente: SEPA, Subsecretaría de Defensa del Consumidor y Lealtad
           Comercial, bajo licencia CC BY 4.0. Catálogo y canasta de referencia
           procesados por Tu Economía con datos del {sourceDateLabel}.
@@ -675,7 +676,7 @@ export const FinancePricesTab = () => {
             <ExternalLinkIcon />
           </a>
         </div>
-      </footer>
+      </RouteFooter>
     </section>
   );
 };

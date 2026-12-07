@@ -87,7 +87,7 @@ const ResumenRates = ({
   <MarketRates
     rates={rates}
     loading={loading}
-    title="Resumen."
+    title="Resumen"
     lead="Cotizaciones y cifras clave de la economía argentina."
     withConverter
     withGrid={false}

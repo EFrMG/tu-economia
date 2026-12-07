@@ -65,11 +65,8 @@ const NewsHeading = ({ showAll = false }: { showAll?: boolean }) => (
     >
       Noticias económicas
     </h2>
-    {showAll ? (
-      <span className="font-mono text-data-label text-text-400">
-        Fuentes RSS
-      </span>
-    ) : (
+    {/* The Noticias page credits the feeds in its footer; Resumen links to it instead. */}
+    {showAll ? null : (
       <Link
         to="/noticias"
         className="font-mono text-data-label text-text-200 transition-colors focus-visible:outline-none hocus:text-primary-text-100"

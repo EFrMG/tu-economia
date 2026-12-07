@@ -11,6 +11,8 @@ import {
   EconomicNewsSection,
   NewsLoading,
 } from "~/components/features/EconomicNews";
+import { HorizontalScroll } from "~/components/ui/HorizontalScroll";
+import { RouteFooter } from "~/components/ui/RouteFooter";
 import {
   NEWS_PANELS,
   editionParam,
@@ -20,6 +22,7 @@ import {
   type NewsPanelId,
 } from "~/lib/boletin";
 import { getBoletinDigest } from "~/lib/boletin.server";
+import { NEWS_SOURCES } from "~/lib/economic-news";
 import { getEconomicNews } from "~/lib/economic-news.server";
 import { isUnavailablePreview } from "~/lib/data-preview";
 import { pageMeta } from "~/lib/meta";
@@ -84,8 +87,7 @@ const tabClassName =
 /** The `?panel=` switch, the same treatment as the Tasas panels. */
 const NewsPanelSwitch = ({ active }: { active: NewsPanelId }) => (
   <nav aria-label="Secciones de Noticias" className="border-b border-base-700">
-    {/* Horizontal scrolling forces an overflow box on both axes, so the vertical one is clipped explicitly. */}
-    <div className="flex overflow-x-auto overflow-y-hidden">
+    <HorizontalScroll fade="base" className="flex overflow-y-hidden">
       {NEWS_PANELS.map((item) => (
         <Link
           key={item.id}
@@ -97,8 +99,24 @@ const NewsPanelSwitch = ({ active }: { active: NewsPanelId }) => (
           {item.label}
         </Link>
       ))}
-    </div>
+    </HorizontalScroll>
   </nav>
+);
+
+const NEWS_SOURCE_NAMES = new Intl.ListFormat("es-AR", {
+  style: "long",
+  type: "conjunction",
+}).format(NEWS_SOURCES.map((source) => source.name));
+
+/** Credits the open panel's source, as the other data pages do; the Boletín's wording matches Resumen's footer. */
+const NoticiasFooter = ({ panel }: { panel: NewsPanelId }) => (
+  <RouteFooter>
+    <p>
+      {panel === "boletin"
+        ? "Fuente: Boletín Oficial de la República Argentina, con resúmenes automáticos."
+        : `Fuentes: ${NEWS_SOURCE_NAMES}, por sus canales RSS.`}
+    </p>
+  </RouteFooter>
 );
 
 export default function Noticias({ loaderData }: Route.ComponentProps) {
@@ -147,6 +165,8 @@ export default function Noticias({ loaderData }: Route.ComponentProps) {
           </Suspense>
         )}
       </div>
+
+      <NoticiasFooter panel={panel} />
     </div>
   );
 }

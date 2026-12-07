@@ -31,6 +31,7 @@ import {
   DEFAULT_RATES_PANEL,
   isRatesPanel,
   parseCardFilters,
+  parseCompare,
   parseLoanFilters,
   parseMortgageFilters,
   ratesSearch,
@@ -60,7 +61,8 @@ export function meta() {
 
 /**
  * Resolves `?panel=` and the panel's filters, and redirects any other query to its canonical form: unknown or invalid values and the other panel's
- * parameters are removed, and a page past the last becomes the last. A bare `/tasas` shows the default panel without a redirect.
+ * parameters are removed, and a page past the last becomes the last. Selected lenders (`?comparar=`) replace the page and keep only those that match the filters.
+ * A bare `/tasas` shows the default panel without a redirect.
  * The panels' data is bundled, so they never stream; the cards and the deposit comparison do.
  */
 export function loader({ request, context }: Route.LoaderArgs) {
@@ -77,15 +79,33 @@ export function loader({ request, context }: Route.LoaderArgs) {
   const cardFilters =
     panel === "tarjetas" ? parseCardFilters(url.searchParams) : null;
 
-  const loans = loanFilters ? getLoanPage(loanFilters) : null;
-  const mortgages = mortgageFilters ? getMortgagePage(mortgageFilters) : null;
-  const cards = cardFilters ? getCardPage(cardFilters) : null;
+  const compare = parseCompare(url.searchParams);
+
+  const loans = loanFilters ? getLoanPage(loanFilters, compare) : null;
+
+  const mortgages = mortgageFilters
+    ? getMortgagePage(mortgageFilters, compare)
+    : null;
+
+  const cards = cardFilters ? getCardPage(cardFilters, compare) : null;
 
   const canonical = loanFilters
-    ? ratesSearch(panel, { ...loanFilters, pagina: loans!.page })
+    ? ratesSearch(
+        panel,
+        { ...loanFilters, pagina: loans!.page },
+        loans!.compare,
+      )
     : mortgageFilters
-      ? ratesSearch(panel, { ...mortgageFilters, pagina: mortgages!.page })
-      : ratesSearch(panel, { ...cardFilters!, pagina: cards!.page });
+      ? ratesSearch(
+          panel,
+          { ...mortgageFilters, pagina: mortgages!.page },
+          mortgages!.compare,
+        )
+      : ratesSearch(
+          panel,
+          { ...cardFilters!, pagina: cards!.page },
+          cards!.compare,
+        );
 
   // A client navigation requests `/tasas.data?_routes=…`; that parameter and path belong to React Router, not to the page's query.
   const query = new URLSearchParams(url.searchParams);

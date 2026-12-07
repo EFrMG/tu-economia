@@ -135,7 +135,7 @@ const MarketContent = ({ market, loading = false }: MarketContentProps) => (
   />
 );
 
-/** The historical chart closes the page; it reads the same deferred market data as the rates above. */
+/** The historical chart follows the quotes it plots; it reads the same deferred market data as the rates above. */
 const HistoryContent = ({ market, loading = false }: MarketContentProps) => {
   const [searchParams] = useSearchParams();
   const history = market?.history;
@@ -196,6 +196,15 @@ export default function Dolar({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
+      <Suspense fallback={<HistoryContent market={null} loading />}>
+        <Await
+          resolve={loaderData.market}
+          errorElement={<HistoryContent market={null} />}
+        >
+          {(market) => <HistoryContent market={market} />}
+        </Await>
+      </Suspense>
+
       <Suspense fallback={<IndicatorGroups groups={INDICATOR_GROUPS_SHOWN} />}>
         <Await
           resolve={loaderData.indicators}
@@ -221,15 +230,6 @@ export default function Dolar({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
-      <Suspense fallback={<HistoryContent market={null} loading />}>
-        <Await
-          resolve={loaderData.market}
-          errorElement={<HistoryContent market={null} />}
-        >
-          {(market) => <HistoryContent market={market} />}
-        </Await>
-      </Suspense>
-
       <DolarFooter />
     </div>
   );
@@ -239,9 +239,9 @@ export function HydrateFallback() {
   return (
     <div className="stack-10">
       <MarketContent market={null} loading />
+      <HistoryContent market={null} loading />
       <IndicatorGroups groups={INDICATOR_GROUPS_SHOWN} />
       <DollarInUvaSection />
-      <HistoryContent market={null} loading />
       <DolarFooter />
     </div>
   );

@@ -2,7 +2,7 @@ export const FINANCE_TABS = [
   { id: "usuario", label: "Usuario" },
   { id: "presupuesto", label: "Presupuesto" },
   { id: "planificacion", label: "Planificación" },
-  { id: "precios", label: "Precios" },
+  { id: "precios", label: "Precios de consumo" },
 ] as const;
 
 export type FinanceTab = (typeof FINANCE_TABS)[number]["id"];

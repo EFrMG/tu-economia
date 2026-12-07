@@ -166,6 +166,6 @@ export const formatDollarUvaAxis = (value: number) => ratio.format(value);
 
 export const formatDollarUvaPesos = (value: number) => pesos.format(value);
 
-/** "−12,3 %". */
+/** "−12,3%". */
 export const formatDollarUvaDifference = (value: number) =>
-  `${signedPercent.format(value)} %`;
+  `${signedPercent.format(value)}%`;

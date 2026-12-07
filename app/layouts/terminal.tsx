@@ -182,7 +182,8 @@ export default function TerminalLayout({ loaderData }: Route.ComponentProps) {
             className="pointer-events-none absolute inset-0 terminal-grid opacity-5"
             aria-hidden="true"
           />
-          <div className="page-container relative z-10">
+          {/* At least as tall as the scroll area, and a page with a footer grows to fill it, so the footer's top auto margin keeps it at the bottom of a short page. Error states, which have no footer, keep their size. */}
+          <div className="page-container relative z-10 flex min-h-full flex-col *:has-[footer]:grow">
             <Outlet />
           </div>
         </main>

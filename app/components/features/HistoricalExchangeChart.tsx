@@ -16,13 +16,16 @@ import {
   UnavailableStatus,
 } from "~/components/ui/UnavailableNotice";
 import { Button } from "~/components/ui/Button";
+import { ExternalLinkIcon } from "~/components/ui/ExternalLinkIcon";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { ChartSkeleton } from "~/components/ui/ChartSkeleton";
+import { Collapse } from "~/components/ui/Collapse";
 import {
   HistoryChart,
   HistoryLegend,
   type HistorySeries,
 } from "~/components/ui/HistoryChart";
+import { ReservedWidth } from "~/components/ui/ReservedWidth";
 import { Segmented } from "~/components/ui/Segmented";
 import { useAnchorHighlight } from "~/lib/use-anchor-highlight";
 
@@ -60,6 +63,9 @@ const longDayLabel = new Intl.DateTimeFormat("es-AR", {
   timeZone: "UTC",
 });
 
+/** ArgentinaDatos' page for the per-casa closes the chart reads (`/v1/cotizaciones/dolares/{casa}`), which carry Ámbito's quotes. */
+const HISTORY_SOURCE_URL =
+  "https://argentinadatos.com/docs/operations/get-cotizaciones-dolares-casa";
 /** "2 de diciembre de 2026", as the other figure tiles write their dates. */
 const formatLongDay = (value: string) =>
   longDayLabel.format(new Date(`${value}T00:00:00.000Z`));
@@ -145,7 +151,7 @@ const GapSummaryBlock = ({
   const change = summary?.change ?? null;
 
   return (
-    <div className="mb-5 grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 pb-5 sm:grid-cols-2">
       <GapTile
         label="Última brecha del período"
         value={
@@ -290,35 +296,43 @@ const HistoricalExchangeChart = ({
       aria-labelledby="historical-chart-title"
     >
       <div className="mb-5 flex items-start justify-between gap-4">
-        <div>
+        <div className="stack-2">
           <h2
             id="historical-chart-title"
             className="font-heading text-headline-md text-text-100"
           >
             {view === "gap" ? "Brecha histórica" : "Evolución histórica"}
           </h2>
-          <p className="mt-1 text-body-sm text-text-200">
+          <p className="max-w-2xl text-body-sm text-text-300">
             {view === "gap"
               ? "Brecha entre cierres de venta Blue y Oficial."
               : "Precio de venta en pesos argentinos."}
           </p>
         </div>
 
-        {/* Names the view it switches to. */}
-        <Button
-          href={`?view=${view === "gap" ? "quotes" : "gap"}&period=${period}`}
-          preventScrollReset
-          variant="outline"
-          size="sm"
-          className="shrink-0"
+        {/* Names the view it switches to; both labels keep one width, so the title beside them wraps alike in either view. */}
+        <ReservedWidth
+          alternatives={[
+            <Button key="other" variant="outline" size="sm" tabIndex={-1}>
+              {view === "gap" ? "Brecha" : "Evolución"}
+            </Button>,
+          ]}
         >
-          {view === "gap" ? "Evolución" : "Brecha"}
-        </Button>
+          <Button
+            href={`?view=${view === "gap" ? "quotes" : "gap"}&period=${period}`}
+            preventScrollReset
+            variant="outline"
+            size="sm"
+          >
+            {view === "gap" ? "Evolución" : "Brecha"}
+          </Button>
+        </ReservedWidth>
       </div>
 
-      {view === "gap" ? (
+      {/* The gap figures grow in and out with the view, so the chart and the page below glide instead of jumping. */}
+      <Collapse open={view === "gap"}>
         <GapSummaryBlock summary={gapSummary} loading={loading} />
-      ) : null}
+      </Collapse>
 
       {loading ? (
         <>
@@ -363,16 +377,27 @@ const HistoricalExchangeChart = ({
         </>
       )}
 
-      {/* Under the plot, so a note that appears once the data has loaded never moves the plot itself. A failed series outranks one without closes. */}
-      {plotState === "ready" && plotFailureNotice ? (
-        <p className="mt-3 ml-auto text-right text-body-sm">
-          <UnavailableStatus>{plotFailureNotice}</UnavailableStatus>
-        </p>
-      ) : view === "quotes" && plotState === "ready" && quotesNote ? (
-        <p className="mt-3 ml-auto text-right text-body-sm text-text-400">
-          {quotesNote}
-        </p>
-      ) : null}
+      {/* The footer renders in every state. A note that appears once the data has loaded takes its left slot, so it moves neither the plot nor the page; a failed series outranks one without closes. */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-base-700 pt-4 font-mono text-data-label text-text-400">
+        <span className="flex min-h-lh items-center">
+          {plotState === "ready" && plotFailureNotice ? (
+            <UnavailableStatus className="leading-none">
+              {plotFailureNotice}
+            </UnavailableStatus>
+          ) : view === "quotes" && plotState === "ready" && quotesNote ? (
+            <span>{quotesNote}</span>
+          ) : null}
+        </span>
+        <a
+          href={HISTORY_SOURCE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-auto w-fit text-primary-text-100 underline-offset-4 focus-visible:outline-none hocus:underline"
+        >
+          Ver los cierres en ArgentinaDatos
+          <ExternalLinkIcon />
+        </a>
+      </div>
     </section>
   );
 };

@@ -726,10 +726,10 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
           </h2>
           <div className="mt-4 stack-4 text-body-sm text-text-300">
             <p>
-              En la pestaña Precios se muestra el precio más bajo cerca de la
-              ubicación elegida y la cadena que lo ofrece. Los productos
-              envasados usan precios de lista del día, vía Precios Claros, y no
-              incluyen promociones.
+              En la pestaña Precios de consumo se muestra el precio más bajo
+              cerca de la ubicación elegida y la cadena que lo ofrece. Los
+              productos envasados usan precios de lista del día, vía Precios
+              Claros, y no incluyen promociones.
             </p>
             <p>
               Los frescos usan un precio típico por kilo del{" "}
