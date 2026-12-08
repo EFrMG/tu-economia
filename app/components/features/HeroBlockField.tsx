@@ -23,7 +23,7 @@ interface Wave {
   col: number;
   row: number;
   startedAt: number;
-  travelSeconds?: number;
+  kind: "click" | "entrance";
 }
 
 // Constants
@@ -42,6 +42,9 @@ const REVEAL_BAND = 2.5;
 
 const HOVER_LIFT = 24;
 const HOVER_EASING = 15;
+
+// How much of a passing ripple a fully lifted (hovered) block still follows, so the lift and a crest do not stack into a tall jump
+const HOVER_WAVE_SHARE = 0.25;
 
 // While the primary button is held
 const PRESSED_DROP = -15;
@@ -77,19 +80,24 @@ const saturate = (value: number, limit: number) => {
   return limit * sign * (1 - Math.exp(-Math.abs(value) / limit));
 };
 
-// A single wave contribution
-// The pulse starts negative so the ripple begins by pushing blocks downward, then swings upward, and finally settles to zero
+// A single wave contribution: one swing up and one down, settling to zero
+// A click wave rises first because the press already showed the dip, and its first ring moves on release while later rings follow at the usual pace
+// The entrance wave dips first, so blocks settle into place as they appear
 const waveContribution = (wave: Wave, block: Block, now: number) => {
   const distance = Math.hypot(block.col - wave.col, block.row - wave.row);
   if (distance >= WAVE_RADIUS) return 0;
 
-  const travelSeconds = wave.travelSeconds ?? WAVE_TRAVEL_SECONDS;
-  const ageSeconds = (now - wave.startedAt) / 1000 - distance * travelSeconds;
+  const entrance = wave.kind === "entrance";
 
+  const delaySeconds = entrance
+    ? distance * ENTRANCE_TRAVEL_SECONDS
+    : Math.max(0, distance - 1) * WAVE_TRAVEL_SECONDS;
+
+  const ageSeconds = (now - wave.startedAt) / 1000 - delaySeconds;
   if (ageSeconds <= 0 || ageSeconds >= WAVE_PULSE_SECONDS) return 0;
 
   const progress = ageSeconds / WAVE_PULSE_SECONDS;
-  const oscillation = -Math.sin(2 * Math.PI * progress);
+  const oscillation = (entrance ? -1 : 1) * Math.sin(2 * Math.PI * progress);
   const envelope = 1 - progress * 0.35;
   const edgeFade = clamp((WAVE_RADIUS - distance) / 2, 0, 1);
 
@@ -236,7 +244,9 @@ export const HeroBlockField = () => {
         for (const wave of waves)
           waveHeight += waveContribution(wave, block, now);
 
-        const combinedHeight = saturate(waveHeight, 48);
+        const lifted = clamp(block.hoverHeight / HOVER_LIFT, 0, 1);
+        const waveShare = 1 - lifted * (1 - HOVER_WAVE_SHARE);
+        const combinedHeight = saturate(waveHeight, 48) * waveShare;
 
         drawBlock(
           context,
@@ -432,7 +442,7 @@ export const HeroBlockField = () => {
             col: 0,
             row: 0,
             startedAt: entranceStartedAt,
-            travelSeconds: ENTRANCE_TRAVEL_SECONDS,
+            kind: "entrance",
           },
         ];
       }
@@ -520,7 +530,7 @@ export const HeroBlockField = () => {
 
           waves = [
             ...waves.filter((wave) => now - wave.startedAt < WAVE_LIFETIME_MS),
-            { col: block.col, row: block.row, startedAt: now },
+            { col: block.col, row: block.row, startedAt: now, kind: "click" },
           ];
         }
       }
