@@ -23,6 +23,7 @@ interface Wave {
   col: number;
   row: number;
   startedAt: number;
+  travelSeconds?: number;
 }
 
 // Constants
@@ -33,6 +34,11 @@ const WAVE_PULSE_SECONDS = 1.6;
 
 const WAVE_LIFETIME_MS =
   (WAVE_RADIUS * WAVE_TRAVEL_SECONDS + WAVE_PULSE_SECONDS) * 1000;
+
+// The entrance reveals the field from its centre (behind the headline) as a fast ripple, so the canvas arriving after hydration does not pop in
+// Each block fades in over REVEAL_BAND blocks of the front's travel, and a matching wave dips and lifts it as it appears
+const ENTRANCE_TRAVEL_SECONDS = 0.05;
+const REVEAL_BAND = 2.5;
 
 const HOVER_LIFT = 24;
 const HOVER_EASING = 15;
@@ -77,8 +83,8 @@ const waveContribution = (wave: Wave, block: Block, now: number) => {
   const distance = Math.hypot(block.col - wave.col, block.row - wave.row);
   if (distance >= WAVE_RADIUS) return 0;
 
-  const ageSeconds =
-    (now - wave.startedAt) / 1000 - distance * WAVE_TRAVEL_SECONDS;
+  const travelSeconds = wave.travelSeconds ?? WAVE_TRAVEL_SECONDS;
+  const ageSeconds = (now - wave.startedAt) / 1000 - distance * travelSeconds;
 
   if (ageSeconds <= 0 || ageSeconds >= WAVE_PULSE_SECONDS) return 0;
 
@@ -125,6 +131,14 @@ export const HeroBlockField = () => {
     let inView = true;
     let pageVisible = document.visibilityState === "visible";
 
+    // -1 until the first layout; 0 when the entrance is skipped (reduced motion) or cancelled
+    let entranceStartedAt = -1;
+    let entranceReach = 0;
+
+    const entranceActive = (now: number) =>
+      entranceStartedAt > 0 &&
+      now - entranceStartedAt < entranceReach * ENTRANCE_TRAVEL_SECONDS * 1000;
+
     // Drawing
 
     const polygon = (
@@ -155,10 +169,14 @@ export const HeroBlockField = () => {
       drawingContext: CanvasRenderingContext2D,
       index: number,
       elevation: number,
+      opacity = 1,
     ): HitArea | null => {
       const block = blocks[index];
       const energy = clamp((elevation - block.baseHeight) / 28, 0, 1);
-      const fade = clamp((fieldHeight - block.y) / (fieldHeight * 0.16), 0, 1);
+
+      const fade =
+        clamp((fieldHeight - block.y) / (fieldHeight * 0.16), 0, 1) * opacity;
+
       if (fade <= 0) return null;
 
       const top = {
@@ -191,7 +209,7 @@ export const HeroBlockField = () => {
       );
 
       baseContext.globalAlpha = 1;
-      drawActive();
+      drawCurrent(performance.now());
     };
 
     const drawActive = () => {
@@ -204,7 +222,16 @@ export const HeroBlockField = () => {
       // Depth order is preserved for the whole lifetime of waves and hover motion
       context.clearRect(0, 0, width, height);
 
+      // Distance travelled by the entrance front, in blocks from the centre
+      const revealFront = entranceActive(now)
+        ? (now - entranceStartedAt) / 1000 / ENTRANCE_TRAVEL_SECONDS
+        : Infinity;
+
       blocks.forEach((block, index) => {
+        const distance = Math.hypot(block.col, block.row);
+        const reveal = clamp((revealFront - distance) / REVEAL_BAND, 0, 1);
+        if (reveal <= 0) return;
+
         let waveHeight = 0;
         for (const wave of waves)
           waveHeight += waveContribution(wave, block, now);
@@ -215,6 +242,7 @@ export const HeroBlockField = () => {
           context,
           index,
           block.baseHeight + block.hoverHeight + combinedHeight,
+          reveal,
         );
       });
 
@@ -225,7 +253,7 @@ export const HeroBlockField = () => {
       waves = waves.filter((wave) => now - wave.startedAt < WAVE_LIFETIME_MS);
 
       const hasMotion =
-        (!reducedMotion.matches && waves.length > 0) ||
+        (!reducedMotion.matches && (waves.length > 0 || entranceActive(now))) ||
         blocks.some((block) => Math.abs(block.hoverHeight) > 0.1);
 
       if (hasMotion) drawElevated(now);
@@ -272,7 +300,8 @@ export const HeroBlockField = () => {
 
       drawCurrent(now);
 
-      if (moving || waves.length) frame = requestAnimationFrame(tick);
+      if (moving || waves.length || entranceActive(now))
+        frame = requestAnimationFrame(tick);
       else lastFrame = 0;
     };
 
@@ -381,12 +410,36 @@ export const HeroBlockField = () => {
 
       blocks.sort((a, b) => a.y - b.y);
 
+      entranceReach =
+        Math.max(...blocks.map((block) => Math.hypot(block.col, block.row))) +
+        REVEAL_BAND;
+
       hovered = -1;
       pressedBlock = -1;
       isPressed = false;
       waves = [];
       stop();
+
+      const now = performance.now();
+
+      if (entranceStartedAt < 0)
+        entranceStartedAt = reducedMotion.matches ? 0 : now;
+
+      // A resize during the entrance keeps its wave, centred on the same block
+      if (entranceActive(now)) {
+        waves = [
+          {
+            col: 0,
+            row: 0,
+            startedAt: entranceStartedAt,
+            travelSeconds: ENTRANCE_TRAVEL_SECONDS,
+          },
+        ];
+      }
+
       drawStaticBase();
+      canvas.dataset.ready = "";
+      animate();
     };
 
     // Interaction
@@ -504,6 +557,7 @@ export const HeroBlockField = () => {
     };
 
     const onMotionChange = () => {
+      entranceStartedAt = 0;
       waves = [];
       hovered = -1;
       pressedBlock = -1;
@@ -562,7 +616,8 @@ export const HeroBlockField = () => {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="marketing-hero-canvas absolute inset-0 h-full w-full touch-pan-y"
+      // Under reduced motion the field skips the ripple and fades in once drawn; the hidden starting state ships in the server HTML
+      className="marketing-hero-canvas absolute inset-0 h-full w-full touch-pan-y motion-reduce:opacity-0 motion-reduce:transition-opacity motion-reduce:duration-200 motion-reduce:ease-out motion-reduce:data-ready:opacity-100"
     />
   );
 };
