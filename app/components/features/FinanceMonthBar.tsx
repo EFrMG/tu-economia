@@ -142,7 +142,7 @@ export const FinanceMonthBar = ({
                   aria-expanded={editingSalary}
                   aria-controls="bar-salary-editor"
                   onClick={() => setEditingSalary((open) => !open)}
-                  className="-my-1 -mr-2"
+                  className="-my-2 -mr-2"
                 >
                   {editingSalary
                     ? "Cerrar"

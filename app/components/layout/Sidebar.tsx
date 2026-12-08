@@ -307,7 +307,7 @@ const SidebarItem = ({
         }}
         onPointerEnter={() => onHover?.(null)}
         aria-haspopup="dialog"
-        className={`${itemBase} ${height} ${itemIdle} ${compact ? "hover:bg-surface-900/80 focus-visible:bg-surface-900/80 focus-visible:text-primary-text-100" : ""} group w-full text-left`}
+        className={`${itemBase} ${height} ${itemIdle} ${compact ? "hover:bg-surface-900/80 focus-visible:bg-surface-900/80 focus-visible:text-primary-text-100" : ""} group w-full text-left press:bg-overlay-900`}
       >
         {HoverIcon ? (
           <span

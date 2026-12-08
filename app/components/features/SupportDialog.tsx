@@ -214,7 +214,7 @@ const SupportDialog = ({
             <button
               type="button"
               onClick={onClose}
-              className="btn-click-soft flex h-8 w-8 shrink-0 items-center justify-center border border-base-700 text-text-300 transition-colors focus-visible:outline-none hocus:border-primary-500/50 hocus:text-text-100"
+              className="flex h-8 w-8 shrink-0 items-center justify-center border border-base-700 text-text-300 transition-colors focus-visible:outline-none hocus:border-primary-500/50 hocus:text-text-100 press:bg-surface-900"
               aria-label="Cerrar soporte"
             >
               <MdOutlineClose className="text-lg" aria-hidden="true" />
@@ -244,7 +244,7 @@ const SupportDialog = ({
                     isExternal
                     variant="secondary"
                     size="sm"
-                    className="w-full"
+                    className="w-full max-md:py-1"
                   >
                     {label}
                   </Button>
@@ -254,7 +254,7 @@ const SupportDialog = ({
                   size="sm"
                   onClick={copyAlias}
                   aria-label="Copiar alias de Mercado Pago"
-                  className="w-full gap-2 sm:col-span-2 sm:w-[calc(50%-0.25rem)] sm:justify-self-center"
+                  className="w-full gap-2 max-md:py-1 sm:col-span-2 sm:w-[calc(50%-0.25rem)] sm:justify-self-center"
                 >
                   {copyState === "copied" ? (
                     <MdOutlineCheck className="text-base" aria-hidden="true" />
@@ -296,7 +296,7 @@ const SupportDialog = ({
                   isExternal
                   variant="outline"
                   size="sm"
-                  className="flex-1 gap-2"
+                  className="flex-1 gap-2 max-md:py-1"
                 >
                   {/* Its glyph leaves more room inside its box than the other icons, so the margin brings the label to the same gap. */}
                   <MdOutlineBugReport
@@ -309,7 +309,7 @@ const SupportDialog = ({
                   href={SUPPORT_MAILTO_URL}
                   variant="secondary"
                   size="sm"
-                  className="flex-1 gap-2"
+                  className="flex-1 gap-2 max-md:py-1"
                 >
                   <MdOutlineMailOutline
                     className="text-base"

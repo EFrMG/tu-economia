@@ -54,7 +54,7 @@ Operational rules for working in this repository.
   - `app/css/tailwind-reset.css`: global semantic defaults.
   - `app/css/typefaces.css`: font loading.
 - Never hardcode color: no `text-white`, `text-black`, or hex values in JSX. Reference the tokens defined in `tailwind-theme.css`.
-- Reuse `hocus:`, `stack`, `stack-*`, `opacity-less`, `btn-click-soft`, `terminal-grid`, `glass`, and `.card` before creating equivalents.
+- Reuse `hocus:`, `stack`, `stack-*`, `opacity-less`, `press:`, `terminal-grid`, `glass`, and `.card` before creating equivalents.
 - `prettier-plugin-tailwindcss` owns class order (configured in `.prettierrc`, reading `app/app.css`). Write utilities in whatever order reads best and let `pnpm run format` sort them; project utilities such as `stack-4` and custom variants such as `hocus:` sort by the stylesheet, not alphabetically, which is fine.
 - `@theme` namespaces are semantic: `--font-*` is font-family and `--text-*` is font-size. Tailwind derives utilities from the key prefix, so a token named into the wrong namespace silently breaks a built-in utility; do not add weight or colour aliases there. Raw-CSS aliases `--bkg-clr` and `--text-clr*` belong in `@layer base`; JSX uses palette utilities.
 

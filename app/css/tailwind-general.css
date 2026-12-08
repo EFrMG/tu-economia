@@ -59,6 +59,9 @@
   }
 }
 
+/* Declared after `hocus` so a pressed style wins over the hover and focus styles a click also triggers. */
+@custom-variant press (&:active:not(:disabled));
+
 @utility opacity-less {
   opacity: 0.7;
 }
@@ -145,10 +148,6 @@
       transform: none !important;
       translate: none !important;
     }
-  }
-
-  .btn-click-soft {
-    @apply transition-transform duration-85 ease-in active:scale-98;
   }
 
   .themed-select {

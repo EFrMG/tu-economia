@@ -222,7 +222,7 @@ const ReferenceToggle = ({
               }
               className="peer sr-only"
             />
-            <span className="btn-click-soft block px-3 py-2 font-mono text-data-label text-text-200 transition-colors peer-checked:bg-primary-500 peer-checked:text-base-950 peer-focus-visible:outline peer-focus-visible:outline-primary-500/50 peer-[:not(:checked)]:hocus:bg-surface-900/80 peer-[:not(:checked)]:hocus:text-text-100">
+            <span className="block px-3 py-2 font-mono text-data-label text-text-200 transition-colors peer-checked:bg-primary-500 peer-checked:text-base-950 peer-focus-visible:outline peer-focus-visible:outline-primary-500/50 peer-[:not(:checked)]:hocus:bg-surface-900/80 peer-[:not(:checked)]:hocus:text-text-100 peer-checked:press:bg-primary-600 peer-[:not(:checked)]:press:bg-overlay-900">
               {rate.label}
             </span>
           </label>

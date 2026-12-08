@@ -154,7 +154,7 @@ const PriceRow = ({
           type="button"
           onClick={onRemove}
           aria-label={`Quitar ${product.name}`}
-          className="flex size-10 shrink-0 items-center justify-center text-body-lg text-text-400 focus-visible:outline-none hocus:bg-surface-900/80 hocus:text-text-100"
+          className="flex size-10 shrink-0 items-center justify-center text-body-lg text-text-400 focus-visible:outline-none hocus:bg-surface-900/80 hocus:text-text-100 press:bg-overlay-900"
         >
           <MdClose aria-hidden="true" />
         </button>
@@ -393,7 +393,7 @@ const BasketPicker = ({ favoriteIds, onToggle }: ToggleControlsProps) => {
                       aria-pressed={added}
                       disabled={!added && full}
                       onClick={() => onToggle({ id, name: category.name })}
-                      className="flex w-full items-center justify-between gap-3 px-2 py-2 text-left focus-visible:outline-none disabled:cursor-not-allowed hocus:bg-surface-900/80"
+                      className="flex w-full items-center justify-between gap-3 px-2 py-2 text-left focus-visible:outline-none disabled:cursor-not-allowed hocus:bg-surface-900/80 press:bg-overlay-900"
                     >
                       <span
                         className={`min-w-0 text-body-sm wrap-break-word ${added ? "text-text-100" : "text-text-300"}`}

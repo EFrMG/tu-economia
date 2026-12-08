@@ -126,7 +126,7 @@ const TopBar = ({
               : "Actualizar datos de esta página"
           }
           aria-busy={isRefreshing}
-          className="btn-click-soft flex h-9 shrink-0 items-center gap-2 border border-base-700 px-2.5 text-text-200 transition-colors focus-visible:outline-none disabled:cursor-wait disabled:opacity-50 hocus:border-primary-500/50 hocus:text-primary-text-100"
+          className="flex h-9 shrink-0 items-center gap-2 border border-base-700 px-2.5 text-text-200 transition-colors focus-visible:outline-none disabled:cursor-wait disabled:opacity-50 hocus:border-primary-500/50 hocus:text-primary-text-100 press:bg-surface-900"
         >
           <MdOutlineRefresh className="text-lg" aria-hidden="true" />
           <span className="hidden font-mono text-data-label lg:inline">

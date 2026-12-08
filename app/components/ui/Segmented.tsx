@@ -26,7 +26,7 @@ const Segmented = <Value,>({
         disabled={disabled}
         onClick={() => onSelect(option.value)}
         aria-pressed={selected === option.value}
-        className={`btn-click-soft px-3 py-2 font-mono text-data-label transition-colors disabled:cursor-not-allowed ${selected === option.value ? "bg-primary-500 text-base-950" : "text-text-200 focus-visible:outline-none disabled:opacity-50 hocus:bg-surface-900/80 hocus:text-text-100"}`}
+        className={`px-3 py-2 font-mono text-data-label transition-colors disabled:cursor-not-allowed ${selected === option.value ? "bg-primary-500 text-base-950 press:bg-primary-600" : "text-text-200 focus-visible:outline-none disabled:opacity-50 hocus:bg-surface-900/80 hocus:text-text-100 press:bg-overlay-900"}`}
       >
         {option.label}
       </button>

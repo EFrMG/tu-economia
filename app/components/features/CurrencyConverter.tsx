@@ -104,7 +104,7 @@ const CurrencyConverter = ({
           disabled={controlsDisabled}
           type="button"
           onClick={swapDirection}
-          className="btn-click-soft flex h-12 w-12 items-center justify-center justify-self-center border border-base-700 text-primary-text-100 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 md:justify-self-auto hocus:border-primary-500/50 hocus:bg-surface-900/80"
+          className="flex h-12 w-12 items-center justify-center justify-self-center border border-base-700 text-primary-text-100 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 md:justify-self-auto hocus:border-primary-500/50 hocus:bg-surface-900/80 press:bg-overlay-900"
           aria-label={`Cambiar conversión de ${sourceCurrency} a ${targetCurrency}`}
         >
           <MdSwapHoriz className="text-xl" aria-hidden="true" />

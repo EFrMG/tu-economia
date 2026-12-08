@@ -88,7 +88,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         <div>
           <Link
             to="/"
-            className="btn-click-soft inline-flex border border-primary-500/50 px-6 py-3 font-mono text-label-caps text-primary-text-100 uppercase transition-colors focus-visible:outline-none hocus:bg-surface-900/80"
+            className="inline-flex border border-primary-500/50 px-6 py-3 font-mono text-label-caps text-primary-text-100 uppercase transition-colors focus-visible:outline-none hocus:bg-surface-900/80 press:bg-overlay-900"
           >
             Volver al inicio
           </Link>

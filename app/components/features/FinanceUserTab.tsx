@@ -122,7 +122,7 @@ const RecordsImport = ({ editable }: { editable: boolean }) => {
             />
             <label
               htmlFor="import-file"
-              className="btn-click-soft inline-flex min-h-11 cursor-pointer items-center border border-base-700 bg-surface-900 px-3 font-mono text-xs font-medium tracking-tight text-text-100 uppercase peer-focus-visible:border-primary-500/50 peer-disabled:pointer-events-none peer-disabled:opacity-50 hocus:bg-overlay-950"
+              className="inline-flex min-h-11 cursor-pointer items-center border border-base-700 bg-surface-900 px-3 font-mono text-xs font-medium tracking-tight text-text-100 uppercase peer-focus-visible:border-primary-500/50 peer-disabled:pointer-events-none peer-disabled:opacity-50 hocus:bg-overlay-950 press:bg-overlay-900"
             >
               Elegir archivo
             </label>

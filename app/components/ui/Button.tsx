@@ -15,23 +15,24 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const baseStyles =
-  "inline-flex items-center justify-center rounded-none font-mono font-medium tracking-tight uppercase transition-all focus-visible:outline-none btn-click-soft disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center rounded-none font-mono font-medium tracking-tight uppercase transition-all focus-visible:outline-none disabled:opacity-50 disabled:pointer-events-none";
 
 const variants = {
-  primary: "bg-primary-500 text-base-950 hocus:bg-primary-400",
+  primary:
+    "bg-primary-500 text-base-950 hocus:bg-primary-400 press:bg-primary-500",
   secondary:
-    "bg-surface-900 text-text-100 border border-base-700 hocus:bg-overlay-950",
+    "bg-surface-900 text-text-100 border border-base-700 hocus:bg-overlay-950 press:bg-overlay-900",
   outline:
-    "bg-transparent border border-primary-500/50 text-primary-text-100 hocus:bg-surface-900/80",
+    "bg-transparent border border-primary-500/50 text-primary-text-100 hocus:bg-surface-900/80 press:bg-overlay-900",
   ghost:
-    "bg-transparent text-text-300 hocus:text-text-100 hocus:bg-surface-900/80",
+    "bg-transparent text-text-300 hocus:text-text-100 hocus:bg-surface-900/80 press:bg-overlay-900",
   // The border matches the fill so it sizes like the bordered variants beside it.
   danger:
-    "border border-red-500 bg-red-500 text-red-text-100 hocus:border-red-400 hocus:bg-red-400",
+    "border border-red-500 bg-red-500 text-red-text-100 hocus:border-red-400 hocus:bg-red-400 press:border-red-600 press:bg-red-600",
 } as const;
 
 const sizes = {
-  sm: "px-3 py-1 text-xs",
+  sm: "px-3 py-2 text-xs",
   md: "px-6 py-2.5 text-sm",
   lg: "px-8 py-4 text-base",
 } as const;

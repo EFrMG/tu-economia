@@ -110,10 +110,6 @@
     text-underline-offset: 5px;
   }
 
-  :where(a:hover) {
-    opacity: 0.93;
-  }
-
   :where(a:active) {
     opacity: 0.85;
   }
